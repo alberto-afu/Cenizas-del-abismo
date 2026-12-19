@@ -1,6 +1,6 @@
 # Sephiroth: Cripta del Ala Negra
 
-Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth, Génesis y Angeal en tarjetas pixel art y desciendes por cinco zonas que cambian en cada nivel —Cripta de Piedra, Catacumbas de Huesos, Santuario del Vacío, Abismo Helado y Trono del Ala Negra— con suelo, decoración, ambiente y modificadores propios: oleadas de esqueletos, demonios, cultistas y brutos, un jefe tras cada oleada, botín, oro, pociones, reliquias, niveles y meteorito. Los jefes rotan entre Guardián Ígneo, Reina de Huesos, Cultista Mayor, Bruto Abisal y Avatar del Ala Negra, con círculos de área telegrafiados, ondas expansivas, embestidas, invocaciones, teleportes y proyectiles; al bajar del 30 % de vida se enfurecen.
+Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth, Génesis y Angeal en tarjetas pixel art y desciendes por cinco zonas que cambian en cada nivel —Cripta de Piedra, Catacumbas de Huesos, Santuario del Vacío, Abismo Helado y Trono del Ala Negra— con suelo, decoración, ambiente y modificadores propios: oleadas infinitas, largas y aleatorias de esqueletos, demonios, cultistas y brutos —con modificadores como horda, cacería veloz, legión blindada, cónclave oscuro, marcha de brutos o élites dorados—, un jefe tras cada oleada, botín, oro, pociones, reliquias, niveles y meteorito. Los jefes rotan entre Guardián Ígneo, Reina de Huesos, Cultista Mayor, Bruto Abisal y Avatar del Ala Negra, con círculos de área telegrafiados, ondas expansivas, embestidas, invocaciones, teleportes y proyectiles; al bajar del 30 % de vida se enfurecen.
 
 ## Personajes
 
@@ -15,6 +15,8 @@ Al subir de nivel, la partida se detiene y eliges 1 de 3 habilidades al azar: me
 Cada personaje tiene animación por fotogramas al caminar y al atacar, movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas.
 
 Las cinco zonas tienen suelos con texturas ilustradas propias (piedra con incrustaciones doradas, huesos y musgo, runas del vacío, hielo agrietado y mármol con plumas negras), emblema central de arena, muros perimetrales con antorchas y más decoración.
+
+El mapa es más grande y no tiene columnas: solo antorchas, sarcófagos, huesos, cristales, estalagmitas y estandartes según la zona.
 
 ## Cómo jugar
 
