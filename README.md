@@ -4,6 +4,8 @@ Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth
 
 ## Personajes
 
+Los tres tienen modelos detallados dibujados con código: proporciones más adultas, rostro con rasgos, pelo por mechones, hombreras metálicas, abrigo con pliegues, cinturón, botas, ala de plumas en capas y armas con hoja, guarda y empuñadura.
+
 - **Sephiroth:** equilibrado, corte amplísimo de Masamune con plumas negras y Meteorito.
 - **Génesis:** rápido y mágico, estocada carmesí estrecha que quema y Apocalipsis ígneo de tres impactos.
 - **Angeal:** muy resistente, golpe circular con onda y empuje, y Juicio del honor enorme.
