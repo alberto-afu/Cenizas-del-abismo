@@ -1,6 +1,6 @@
 # Sephiroth: Cripta del Ala Negra
 
-Minijuego web ARPG isométrico creado por Alberto y Muse. Controlas a Sephiroth en una cripta gótica: oleadas de esqueletos, demonios, cultistas y brutos, un guardián cada cinco oleadas, botín, oro, pociones, reliquias, niveles y meteorito.
+Minijuego web ARPG isométrico creado por Alberto y Muse. Controlas a Sephiroth en una cripta gótica: oleadas de esqueletos, demonios, cultistas y brutos, un jefe tras cada oleada, botín, oro, pociones, reliquias, niveles y meteorito. Los jefes rotan entre Guardián Ígneo, Reina de Huesos, Cultista Mayor, Bruto Abisal y Avatar del Ala Negra, con círculos de área telegrafiados, ondas expansivas, embestidas, invocaciones, teleportes y proyectiles; al bajar del 30 % de vida se enfurecen.
 
 ## Cómo jugar
 
