@@ -2,7 +2,7 @@
 
 > Desciende a una cripta sin fin como Sephiroth, Génesis o Angeal. Oleadas infinitas y aleatorias, un jefe tras cada oleada, cinco zonas malditas, botín, oro y habilidades únicas carísimas. ¿Hasta qué oleada aguantarás antes de que la cripta te reclame?
 
-ARPG isométrico oscuro para un jugador, creado por Alberto y Muse y jugable en el navegador: https://alberto-afu.github.io/Sephirot-afu/
+ARPG isométrico oscuro para un jugador, creado por Alberto y Muse y jugable en el navegador: https://alberto-afu.github.io/Soldado-descenso-al-abismo-/
 
 ## Personajes
 
