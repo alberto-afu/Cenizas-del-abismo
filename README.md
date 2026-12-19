@@ -12,6 +12,8 @@ Los tres usan ilustraciones de personaje completas con alas grandes y detalladas
 
 Al subir de nivel, la partida se detiene y eliges 1 de 3 habilidades al azar: mejoras de vida, daño, velocidad, recargas, especial, esquiva, robo de vida, regeneración, armadura y una habilidad única de cada personaje.
 
+Cada personaje tiene animación por fotogramas al caminar y al atacar, movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas.
+
 ## Cómo jugar
 
 - **Ordenador:** clic para moverte y atacar, clic derecho o L para el meteorito, WASD o flechas para moverte, Espacio/J para la katana, Mayús/K para esquivar, Q para poción y F para pantalla completa.
