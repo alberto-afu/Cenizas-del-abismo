@@ -1043,6 +1043,16 @@
     });
     conn.on('error',()=>estadoRed('La conexión cooperativa ha fallado. Prueba a crear otra sala.'));
   }
+  function opcionesPeer(){
+    return {debug:0,config:{iceTransportPolicy:'all',iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:openrelay.metered.ca:80'},
+      {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+      {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+      {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
+      {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+    ]}};
+  }
   function generarCodigo(){
     const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let codigo='';
     for(let i=0;i<6;i++)codigo+=letras[Math.floor(Math.random()*letras.length)];
@@ -1053,7 +1063,7 @@
     if(peer)peer.destroy();
     modoRed='coop';esAnfitrion=true;miIndice=0;jugador=jugadores[0];codigoSala=generarCodigo();
     estadoRed('Creando sala '+codigoSala+'…');
-    peer=new Peer('sephiroth-cripta-afu-'+codigoSala.toLowerCase(),{debug:0});
+    peer=new Peer('sephiroth-cripta-afu-'+codigoSala.toLowerCase(),opcionesPeer());
     peer.on('open',()=>{
       const enlace=location.origin+location.pathname+'?sala='+codigoSala;
       $('codigo-sala').value=codigoSala;
@@ -1065,6 +1075,7 @@
       if(conexion&&conexion.open){conn.close();return;}
       configurarConexion(conn);
     });
+    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
     peer.on('error',error=>{
       if(error&&error.type==='unavailable-id'){crearSala();return;}
       estadoRed('No se pudo crear la sala. Inténtalo otra vez.');
@@ -1077,12 +1088,16 @@
     if(peer)peer.destroy();
     modoRed='coop';esAnfitrion=false;miIndice=1;jugador=jugadores[1];codigoSala=codigo;
     estadoRed('Uniéndote a la sala '+codigo+'…');
-    peer=new Peer({debug:0});
+    peer=new Peer(opcionesPeer());
     peer.on('open',()=>{
       const conn=peer.connect('sephiroth-cripta-afu-'+codigo.toLowerCase(),{reliable:true,serialization:'json'});
       configurarConexion(conn);
+      setTimeout(()=>{
+        if(conexion===conn&&!conn.open)estadoRed('La red está bloqueando la conexión directa. Cerrad y reabrid el juego los dos, cread una sala nueva y probad cambiando quién crea la sala.');
+      },15000);
     });
-    peer.on('error',()=>estadoRed('No se encontró esa sala o el anfitrión ya no está conectado.'));
+    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+    peer.on('error',error=>estadoRed(error&&error.type==='peer-unavailable'?'No se encontró esa sala. Revisa el código y que tu amigo tenga la sala abierta.':'La conexión online ha fallado. Cerrad y reabrid el juego los dos y cread una sala nueva.'));
   }
 
   function alternarPausa(){if(!jugando||soyInvitado())return;pausado=!pausado;botonPausa.textContent=pausado?'Seguir':'Pausa';if(esCooperativo())enviarEstado();}
