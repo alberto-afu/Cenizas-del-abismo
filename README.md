@@ -16,7 +16,7 @@ Cada personaje tiene animación por fotogramas al caminar y al atacar, movimient
 
 Las cinco zonas tienen suelos con texturas ilustradas propias (piedra con incrustaciones doradas, huesos y musgo, runas del vacío, hielo agrietado y mármol con plumas negras), emblema central de arena, muros perimetrales con antorchas y más decoración.
 
-El mapa es más grande y no tiene columnas: solo antorchas, sarcófagos, huesos, cristales, estalagmitas y estandartes según la zona.
+El mapa es más grande y está limpio: sin columnas, sin esqueletos ni demás decoración, solo unas pocas antorchas sueltas. Salen menos enemigos a la vez, pero aguantan casi el doble de vida.
 
 ## Cómo jugar
 

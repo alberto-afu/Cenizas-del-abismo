@@ -218,14 +218,11 @@
   let semilla=987654321;
   function azar(){semilla=(semilla*1664525+1013904223)>>>0;return semilla/4294967296;}
   function regenerarProps(){
-    const zona=zonaActual();props=[];semilla=987654321+oleada*7919;let antorchas=0;
-    for(let i=0;i<200;i++){
-      const x=90+azar()*(MUNDO-180),y=90+azar()*(MUNDO-180);
-      if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<190)continue;
-      const r=azar();
-      let tipo=r<.36?zona.props[0]:r<.62?zona.props[1]:r<.82?zona.props[2]:zona.props[3];
-      if(tipo==='antorcha'){if(antorchas>=10)tipo=zona.props.find(q=>q!=='antorcha')||'huesos';else antorchas++;}
-      props.push({x,y,tipo,escala:.8+azar()*.55,fase:azar()*6.28});
+    const zona=zonaActual();props=[];semilla=987654321+oleada*7919;
+    for(let i=0;i<8;i++){
+      const x=160+azar()*(MUNDO-320),y=160+azar()*(MUNDO-320);
+      if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<260){i--;continue;}
+      props.push({x,y,tipo:'antorcha',escala:.9+azar()*.3,fase:azar()*6.28});
     }
     escenaEl.style.background='radial-gradient(circle at 50% 38%,'+zona.acento+'22,'+zona.fondo+' 62%)';
   }
@@ -348,7 +345,7 @@
     const centro=jugadorObjetivo(jugador);
     const ang=Math.random()*Math.PI*2,dist=430;
     const x=limitar(centro.x+Math.cos(ang)*dist,90,MUNDO-90),y=limitar(centro.y+Math.sin(ang)*dist,90,MUNDO-90);
-    const escala=1+(oleada-1)*.22+ciclo*.35;
+    const escala=(1+(oleada-1)*.22+ciclo*.35)*1.55;
     const jefe={id:contadorEnemigos++,x,y,tipo:plantilla.tipo,jefe:true,jefeClave:plantilla.clave,nombre:plantilla.nombre,mecanica:plantilla.mecanica,colorJefe:plantilla.color,
       vida:plantilla.vida*escala,vidaMax:plantilla.vida*escala,vel:plantilla.vel,danio:plantilla.danio*(1+(oleada-1)*.09),radio:plantilla.radio,
       xp:plantilla.xp+oleada*18,oro:plantilla.oro+oleada*25,ataque:1,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28,
@@ -447,13 +444,13 @@
       bruto:{vida:175,vel:58,danio:24,radio:36,xp:55,oro:38}
     }[tipo];
     const elite=Math.random()<mod.elite;
-    const escala=(1+(oleada-1)*.15)*mod.vida*(elite?3.2:1)*aleatorio(.9,1.12);
+    const escala=(1+(oleada-1)*.17)*1.9*mod.vida*(elite?3.2:1)*aleatorio(.92,1.12);
     enemigos.push({id:contadorEnemigos++,x,y,tipo,jefe:false,elite,
       vida:base.vida*escala,vidaMax:base.vida*escala,
       vel:base.vel*mod.vel*aleatorio(.86,1.14)*(elite?.94:1),
       danio:base.danio*(1+(oleada-1)*.075)*mod.danio*(elite?1.55:1),
       radio:base.radio*(elite?1.35:1),
-      xp:Math.round(base.xp*mod.xp*(elite?5:1)),oro:Math.round(base.oro*mod.oro*(elite?6:1)),
+      xp:Math.round(base.xp*1.35*mod.xp*(elite?5:1)),oro:Math.round(base.oro*1.3*mod.oro*(elite?6:1)),
       ataque:aleatorio(.2,.8),golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28});
     if(elite)textos.push({x,y:y-95,texto:'★ ÉLITE ★',color:'#ffd76a',vida:1.4,tam:19});
   }
@@ -730,10 +727,10 @@
     else if(esperaOleada>0){esperaOleada-=dt;if(esperaOleada<=0){oleada++;prepararOleada();}}
     else if(porSalir>0){
       temporizadorSalida-=dt;
-      if(temporizadorSalida<=0&&enemigos.length<Math.min(34,20+oleada*2)){
-        const rafaga=Math.min(porSalir,1+(Math.random()<.45?1:0)+(oleada>=4&&Math.random()<.3?1:0));
+      if(temporizadorSalida<=0&&enemigos.length<Math.min(15,8+oleada)){
+        const rafaga=Math.min(porSalir,1+(oleada>=5&&Math.random()<.25?1:0));
         for(let i=0;i<rafaga;i++){crearEnemigo();porSalir--;}
-        temporizadorSalida=Math.max(.18,.68-oleada*.025)*aleatorio(.75,1.25);
+        temporizadorSalida=Math.max(.45,1.15-oleada*.05)*aleatorio(.8,1.3);
       }
     }else if(enemigos.length===0){
       if(fase==='oleada'){
