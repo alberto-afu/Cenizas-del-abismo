@@ -4,7 +4,7 @@ Minijuego web ARPG isométrico creado por Alberto y Muse. Controlas a Sephiroth 
 
 ## Cooperativo online
 
-Pulsa **Crear sala** para generar un código y un enlace de invitación, o escribe el código de tu amigo y pulsa **Unirse**. Es cooperativo para 2 jugadores: compartís zona, oleadas y jefe; cada uno tiene su vida, maná, pociones y botín de reliquias, y si uno cae reaparece a los 8 segundos mientras el otro siga vivo. La conexión es directa entre navegadores y el anfitrión debe mantener la partida abierta.
+Pulsa **Crear sala** para generar un código y un enlace de invitación, o escribe el código de tu amigo y pulsa **Unirse**. Es cooperativo para 2 jugadores: compartís zona, oleadas y jefe; cada uno tiene su vida, maná, pociones y botín de reliquias, y si uno cae reaparece a los 8 segundos mientras el otro siga vivo. La partida se retransmite mediante servidores públicos de salas para funcionar también entre redes móviles distintas; el anfitrión debe mantener la partida abierta.
 
 ## Cómo jugar
 

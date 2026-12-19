@@ -140,7 +140,7 @@
   </section>
 </main>
 
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 (() => {
   'use strict';
@@ -156,7 +156,7 @@
   let sonido=true,audio=null,sacudida=0,destello=0;
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],meteoritos=[],plumas=[],peligros=[],anillos=[];
   let destino=null,objetivo=null,punteroActivo=false;
-  let modoRed='solo',esAnfitrion=true,miIndice=0,peer=null,conexion=null,codigoSala='',temporizadorRed=0,contadorEnemigos=1;
+  let modoRed='solo',esAnfitrion=true,miIndice=0,clientesRed=[],conexion={open:false},codigoSala='',temporizadorRed=0,contadorEnemigos=1,invitadoConectado=false,contadorMensajeRed=1;const mensajesVistos=new Set();
   let entradaRemota={ix:0,iy:0,destino:null,objetivoId:null};
   const teclas=new Set(),palanca={activa:false,id:null,x:0,y:0};
 
@@ -595,7 +595,7 @@
       for(const t of textos){t.y-=28*dt;t.vida-=dt;}
       textos=textos.filter(t=>t.vida>0);
       temporizadorRed-=dt;
-      if(temporizadorRed<=0){temporizadorRed=.033;enviarRed({tipo:'input',entrada:entradaLocal()});}
+      if(temporizadorRed<=0){temporizadorRed=.05;enviarRed({tipo:'input',entrada:entradaLocal()});}
       actualizarHud();return;
     }
     if(pausado){if(esCooperativo()){temporizadorRed-=dt;if(temporizadorRed<=0){temporizadorRed=.2;enviarEstado();}}return;}
@@ -714,7 +714,7 @@
     actualizarHud();
     if(esCooperativo()&&esAnfitrion){
       temporizadorRed-=dt;
-      if(temporizadorRed<=0){temporizadorRed=.033;enviarEstado();}
+      if(temporizadorRed<=0){temporizadorRed=.05;enviarEstado();}
     }
   }
 
@@ -961,8 +961,12 @@
   }
 
   function estadoRed(texto){$('estado-red').textContent=texto;}
+  function temaRed(rol){return 'sephiroth-cripta-afu/'+codigoSala.toLowerCase()+'/'+rol;}
   function enviarRed(datos){
-    if(conexion&&conexion.open){try{conexion.send(datos);}catch(e){}}
+    if(!esCooperativo()||!clientesRed.length)return;
+    const mensaje=JSON.stringify({...datos,_id:miIndice+'-'+(contadorMensajeRed++)+'-'+Math.random().toString(36).slice(2,8)});
+    const tema=temaRed(esAnfitrion?'anfitrion':'invitado');
+    for(const cliente of clientesRed)if(cliente.connected)cliente.publish(tema,mensaje,{qos:0,retain:false});
   }
   function serializarJugador(p){
     return {indice:p.indice,nombre:p.nombre,activo:p.activo,x:Math.round(p.x),y:Math.round(p.y),radio:p.radio,vida:p.vida,vidaMax:p.vidaMax,mana:p.mana,manaMax:p.manaMax,
@@ -1008,50 +1012,59 @@
     if(terminado&&mensajeEl.classList.contains('oculto'))terminar();
     actualizarHud();
   }
-  function configurarConexion(conn){
-    conexion=conn;
-    conn.on('open',()=>{
-      if(esAnfitrion){
-        estadoRed('¡Tu amigo se ha conectado! Empieza la partida cooperativa.');
-        empezar();
-      }else{
-        estadoRed('Conectado. Esperando a que el anfitrión empiece…');
-        enviarRed({tipo:'hola'});
-      }
-    });
-    conn.on('data',datos=>{
-      if(!datos||typeof datos!=='object')return;
-      if(esAnfitrion){
-        if(datos.tipo==='input'&&datos.entrada)entradaRemota=datos.entrada;
-        else if(datos.tipo==='accion'){
-          const p=jugadores[1];
-          if(datos.nombre==='atacar')atacar(p);
-          else if(datos.nombre==='esquivar')esquivar(p);
-          else if(datos.nombre==='meteorito')lanzarMeteorito(datos.punto,p);
-          else if(datos.nombre==='pocion')usarPocion(p);
-        }else if(datos.tipo==='reiniciar')empezar();
-        else if(datos.tipo==='hola')enviarEstado();
-      }else{
-        if(datos.tipo==='inicio')empezarComoInvitado();
-        else if(datos.tipo==='estado')aplicarEstado(datos);
-      }
-    });
-    conn.on('close',()=>{
-      estadoRed(esAnfitrion?'Tu amigo se ha desconectado. Puedes seguir en solitario.':'El anfitrión se ha desconectado.');
-      conexion=null;
-      if(esAnfitrion&&esCooperativo()){modoRed='solo';jugadores[1].activo=false;actualizarHud();}
-    });
-    conn.on('error',()=>estadoRed('La conexión cooperativa ha fallado. Prueba a crear otra sala.'));
+  function recibirRed(datos){
+    if(!datos||typeof datos!=='object')return;
+    if(datos._id){
+      if(mensajesVistos.has(datos._id))return;
+      mensajesVistos.add(datos._id);
+      if(mensajesVistos.size>600)mensajesVistos.clear();
+    }
+    if(esAnfitrion){
+      if(datos.tipo==='hola'){
+        if(!invitadoConectado){
+          invitadoConectado=true;
+          estadoRed('¡Tu amigo se ha conectado! Empieza la partida cooperativa.');
+          empezar();
+        }else enviarEstado();
+      }else if(datos.tipo==='input'&&datos.entrada)entradaRemota=datos.entrada;
+      else if(datos.tipo==='accion'){
+        const p=jugadores[1];
+        if(datos.nombre==='atacar')atacar(p);
+        else if(datos.nombre==='esquivar')esquivar(p);
+        else if(datos.nombre==='meteorito')lanzarMeteorito(datos.punto,p);
+        else if(datos.nombre==='pocion')usarPocion(p);
+      }else if(datos.tipo==='reiniciar')empezar();
+    }else{
+      if(datos.tipo==='inicio')empezarComoInvitado();
+      else if(datos.tipo==='estado'){invitadoConectado=true;aplicarEstado(datos);}
+    }
   }
-  function opcionesPeer(){
-    return {debug:0,config:{iceTransportPolicy:'all',iceServers:[
-      {urls:'stun:stun.l.google.com:19302'},
-      {urls:'stun:openrelay.metered.ca:80'},
-      {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
-      {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
-      {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
-      {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
-    ]}};
+  function conectarRed(alConectar){
+    for(const cliente of clientesRed)try{cliente.end(true);}catch(e){}
+    clientesRed=[];conexion={open:false};invitadoConectado=false;mensajesVistos.clear();
+    if(typeof mqtt==='undefined'){estadoRed('No se pudo cargar el sistema cooperativo. Revisa tu conexión.');return;}
+    const temaEscucha=temaRed(esAnfitrion?'invitado':'anfitrion');
+    let avisado=false;
+    const servidores=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+    for(const servidor of servidores){
+      const cliente=mqtt.connect(servidor,{
+        clientId:'sephiroth-'+Math.random().toString(36).slice(2,12),
+        clean:true,connectTimeout:9000,reconnectPeriod:2500,keepalive:30
+      });
+      clientesRed.push(cliente);
+      cliente.on('connect',()=>{
+        cliente.subscribe(temaEscucha,{qos:0});
+        conexion.open=true;
+        if(!avisado){avisado=true;alConectar();}
+      });
+      cliente.on('message',(tema,carga)=>{
+        try{recibirRed(JSON.parse(carga.toString()));}catch(e){}
+      });
+      cliente.on('error',()=>{});
+    }
+    setTimeout(()=>{
+      if(!conexion.open)estadoRed('No se pudo conectar con el servidor de salas. Revisa tu conexión y vuelve a intentarlo.');
+    },12000);
   }
   function generarCodigo(){
     const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let codigo='';
@@ -1059,45 +1072,32 @@
     return codigo;
   }
   function crearSala(){
-    if(typeof Peer==='undefined'){estadoRed('No se pudo cargar el sistema cooperativo. Revisa tu conexión.');return;}
-    if(peer)peer.destroy();
     modoRed='coop';esAnfitrion=true;miIndice=0;jugador=jugadores[0];codigoSala=generarCodigo();
     estadoRed('Creando sala '+codigoSala+'…');
-    peer=new Peer('sephiroth-cripta-afu-'+codigoSala.toLowerCase(),opcionesPeer());
-    peer.on('open',()=>{
+    conectarRed(()=>{
       const enlace=location.origin+location.pathname+'?sala='+codigoSala;
       $('codigo-sala').value=codigoSala;
       const campo=$('enlace-sala');campo.hidden=false;campo.value=enlace;
       estadoRed('Sala '+codigoSala+' creada. Comparte el código o el enlace y espera a tu amigo.');
       if(navigator.clipboard)navigator.clipboard.writeText(enlace).catch(()=>{});
     });
-    peer.on('connection',conn=>{
-      if(conexion&&conexion.open){conn.close();return;}
-      configurarConexion(conn);
-    });
-    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
-    peer.on('error',error=>{
-      if(error&&error.type==='unavailable-id'){crearSala();return;}
-      estadoRed('No se pudo crear la sala. Inténtalo otra vez.');
-    });
   }
   function unirseSala(){
     const codigo=$('codigo-sala').value.trim().toUpperCase();
     if(codigo.length!==6){estadoRed('Escribe el código de 6 caracteres de tu amigo.');return;}
-    if(typeof Peer==='undefined'){estadoRed('No se pudo cargar el sistema cooperativo. Revisa tu conexión.');return;}
-    if(peer)peer.destroy();
     modoRed='coop';esAnfitrion=false;miIndice=1;jugador=jugadores[1];codigoSala=codigo;
     estadoRed('Uniéndote a la sala '+codigo+'…');
-    peer=new Peer(opcionesPeer());
-    peer.on('open',()=>{
-      const conn=peer.connect('sephiroth-cripta-afu-'+codigo.toLowerCase(),{reliable:true,serialization:'json'});
-      configurarConexion(conn);
+    conectarRed(()=>{
+      estadoRed('Conectado con el servidor de salas. Esperando al anfitrión…');
+      enviarRed({tipo:'hola'});
+      const saludos=setInterval(()=>{
+        if(invitadoConectado||modoRed!=='coop'){clearInterval(saludos);return;}
+        enviarRed({tipo:'hola'});
+      },2000);
       setTimeout(()=>{
-        if(conexion===conn&&!conn.open)estadoRed('La red está bloqueando la conexión directa. Cerrad y reabrid el juego los dos, cread una sala nueva y probad cambiando quién crea la sala.');
-      },15000);
+        if(!invitadoConectado)estadoRed('No se encontró esa sala. Revisa el código y que tu amigo tenga la sala abierta con la versión nueva.');
+      },18000);
     });
-    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
-    peer.on('error',error=>estadoRed(error&&error.type==='peer-unavailable'?'No se encontró esa sala. Revisa el código y que tu amigo tenga la sala abierta.':'La conexión online ha fallado. Cerrad y reabrid el juego los dos y cread una sala nueva.'));
   }
 
   function alternarPausa(){if(!jugando||soyInvitado())return;pausado=!pausado;botonPausa.textContent=pausado?'Seguir':'Pausa';if(esCooperativo())enviarEstado();}
@@ -1112,7 +1112,7 @@
     requestAnimationFrame(ajustarLienzo);
   }
   botonEmpezar.addEventListener('click',()=>{
-    if(!esCooperativo()||terminado&&esAnfitrion){if(!conexion){modoRed='solo';esAnfitrion=true;miIndice=0;jugador=jugadores[0];}}
+    if(!esCooperativo()||terminado&&esAnfitrion){if(!conexion.open){modoRed='solo';esAnfitrion=true;miIndice=0;jugador=jugadores[0];}}
     empezar();
   });
   $('crear-sala').addEventListener('click',crearSala);
