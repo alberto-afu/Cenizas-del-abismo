@@ -1,6 +1,8 @@
-# Sephiroth: Cripta del Ala Negra
+# SOLDADO: Descenso al Abismo
 
-Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth, Génesis y Angeal en tarjetas pixel art y desciendes por cinco zonas que cambian en cada nivel —Cripta de Piedra, Catacumbas de Huesos, Santuario del Vacío, Abismo Helado y Trono del Ala Negra— con suelo, decoración, ambiente y modificadores propios: oleadas infinitas, largas y aleatorias de esqueletos, demonios, cultistas y brutos —con modificadores como horda, cacería veloz, legión blindada, cónclave oscuro, marcha de brutos o élites dorados—, un jefe tras cada oleada, botín, oro, pociones, reliquias, niveles y meteorito. Los jefes rotan entre Guardián Ígneo, Reina de Huesos, Cultista Mayor, Bruto Abisal y Avatar del Ala Negra, con círculos de área telegrafiados, ondas expansivas, embestidas, invocaciones, teleportes y proyectiles; al bajar del 30 % de vida se enfurecen.
+> Desciende a una cripta sin fin como Sephiroth, Génesis o Angeal. Oleadas infinitas y aleatorias, un jefe tras cada oleada, cinco zonas malditas, botín, oro y habilidades únicas carísimas. ¿Hasta qué oleada aguantarás antes de que la cripta te reclame?
+
+ARPG isométrico oscuro para un jugador, creado por Alberto y Muse y jugable en el navegador: https://alberto-afu.github.io/Sephirot-afu/
 
 ## Personajes
 
