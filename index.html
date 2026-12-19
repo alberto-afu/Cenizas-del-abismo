@@ -78,6 +78,13 @@
   .carta-habilidad .icono{display:block;font-size:34px;line-height:1.1}
   .carta-habilidad .nombre-hab{display:block;margin:6px 0;color:#ffe5a3;font:800 16px Georgia;text-transform:uppercase}
   .carta-habilidad .desc-hab{display:block;color:#d8c9a8;font:13px/1.4 Georgia}
+  .carta-habilidad .precio-hab{display:block;margin-top:9px;color:#ffd76a;font:800 18px Georgia}
+  .carta-habilidad.unica{background:linear-gradient(165deg,#4a3208,#160d02 75%)!important;border-color:#ffd76a;box-shadow:inset 0 0 0 2px #000,0 0 26px #ffd76a88}
+  .carta-habilidad.unica .nombre-hab{color:#ffe9a8}
+  .carta-habilidad .rareza{display:block;color:#ffd76a;font:800 10px Georgia;letter-spacing:.22em}
+  .carta-habilidad.sin-oro{opacity:.48}
+  #tienda-acciones{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  #tienda-oro{color:#ffd76a;font-weight:800}
   @container (max-height:400px){
     #mensaje{padding:8px}.tarjeta{max-height:97cqh;padding:10px 16px}.tarjeta:before,.tarjeta:after{display:none}
     .tarjeta h1{font-size:clamp(25px,10cqh,40px);margin:2px 0}.tarjeta h2{font-size:12px}.tarjeta p{font-size:12px;line-height:1.35;margin:6px 0}
@@ -97,6 +104,7 @@
     <canvas id="lienzo" width="960" height="540"></canvas>
 
     <header>
+      <button id="tienda" type="button">🪙 Tienda</button>
       <button id="pausa" type="button">Pausa</button>
       <button id="sonido" type="button">Sonido: sí</button>
       <button id="pantalla-completa" type="button">Pantalla completa</button>
@@ -127,12 +135,16 @@
     </div>
     <div id="experiencia"><div id="experiencia-relleno"></div></div>
 
-    <div id="subida-nivel" class="oculto" role="dialog" aria-label="Elige una habilidad">
+    <div id="subida-nivel" class="oculto" role="dialog" aria-label="Tienda de habilidades">
       <div class="tarjeta">
         <h2 id="subida-titulo">¡Nivel 2!</h2>
-        <h1>Elige una habilidad</h1>
-        <p>La cripta se detiene. Escoge una mejora para seguir descendiendo.</p>
+        <h1>Tienda de habilidades</h1>
+        <p id="tienda-texto">Compra una mejora con tu oro. Tienes <span id="tienda-oro">0</span> 🪙. Las <b>únicas</b> son raras, carísimas y solo se pueden comprar una vez.</p>
         <div id="opciones-habilidad"></div>
+        <div id="tienda-acciones">
+          <button id="renovar-ofertas" type="button">Renovar ofertas · 30 🪙</button>
+          <button id="cerrar-tienda" type="button">Seguir sin comprar</button>
+        </div>
       </div>
     </div>
     <div id="mensaje">
@@ -141,7 +153,7 @@
         <h1>Cripta del Ala Negra</h1>
         <p>Elige a tu SOLDADO de Primera Clase y desciende por cinco zonas que cambian en cada nivel, con oleadas infinitas y aleatorias. Tras cada oleada te espera un jefe.</p>
         <div id="selector-personajes" role="radiogroup" aria-label="Selector de personajes"></div>
-        <p class="instrucciones"><strong>Ordenador:</strong> clic para moverte y atacar · clic derecho o L para el especial · WASD/flechas · Espacio/J arma · Mayús/K esquiva · Q poción · F pantalla completa.<br>
+        <p class="instrucciones"><strong>Ordenador:</strong> clic para moverte y atacar · clic derecho o L para el especial · WASD/flechas · Espacio/J arma · Mayús/K esquiva · Q poción · T tienda · F pantalla completa.<br>
         <strong>Móvil:</strong> palanca izquierda y botones de la derecha. Toca el suelo para moverte o un enemigo para perseguirlo.</p>
         <button id="empezar" type="button">Entrar en la cripta</button>
       </div>
@@ -163,7 +175,7 @@
   let record=Number(localStorage.getItem('sephiroth-cripta-record')||0);
   let sonido=true,audio=null,sacudida=0,destello=0;
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],meteoritos=[],plumas=[],peligros=[],anillos=[],efectos=[];
-  let nivelesPendientes=0,eligiendoHabilidad=false;
+  let nivelesPendientes=0,eligiendoHabilidad=false,tiendaManual=false,compras=0;const unicasCompradas=new Set();
   let destino=null,objetivo=null,punteroActivo=false;
   let contadorEnemigos=1;
   const teclas=new Set(),accionesPulsadas=new Set(),palanca={activa:false,id:null,x:0,y:0};
@@ -296,7 +308,7 @@
       Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
     jugador=jugadores[0];contadorEnemigos=1;
-    oleada=1;muertes=0;oro=0;puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];meteoritos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;$('subida-nivel').classList.add('oculto');
+    oleada=1;muertes=0;oro=100;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];meteoritos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;$('subida-nivel').classList.add('oculto');
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
   }
   function empezar(){
@@ -472,47 +484,93 @@
     }
   }
   const HABILIDADES=[
-    {icono:'❤️',nombre:'Corazón SOLDADO',desc:'+25 de vida máxima y te curas 25.',aplicar:p=>{p.vidaMax+=25;p.vida=Math.min(p.vidaMax,p.vida+25);}},
-    {icono:'⚔️',nombre:'Filo reforzado',desc:'+7 de daño con tu arma.',aplicar:p=>{p.danio+=7;}},
-    {icono:'💨',nombre:'Paso del ala',desc:'+10 % de velocidad de movimiento.',aplicar:p=>{p.velocidad*=1.1;}},
-    {icono:'🌀',nombre:'Combo veloz',desc:'Atacas un 15 % más rápido.',aplicar:p=>{p.recargaAtaqueMax*=.85;}},
-    {icono:'🔮',nombre:'Reserva de mako',desc:'+30 de maná máximo y recuperas 30.',aplicar:p=>{p.manaMax+=30;p.mana=Math.min(p.manaMax,p.mana+30);}},
-    {icono:'☄️',nombre:'Especial devastador',desc:'Tu especial hace un 30 % más de daño y tiene más radio.',aplicar:p=>{p.danioEspecial*=1.3;p.radioEspecial+=15;}},
-    {icono:'⏳',nombre:'Especial frecuente',desc:'Tu especial se recarga un 20 % antes.',aplicar:p=>{p.recargaEspecialMax*=.8;}},
-    {icono:'🪶',nombre:'Esquiva fantasma',desc:'La esquiva se recarga un 25 % antes.',aplicar:p=>{p.recargaEsquivaMult*=.75;}},
-    {icono:'🧪',nombre:'Botiquín de campo',desc:'+2 pociones y te curas 40 ahora.',aplicar:p=>{p.pociones=Math.min(9,p.pociones+2);p.vida=Math.min(p.vidaMax,p.vida+40);}},
-    {icono:'🩸',nombre:'Sed de batalla',desc:'Recuperas vida igual al 4 % del daño de tu arma.',aplicar:p=>{p.roboVida+=.04;}},
-    {icono:'🌿',nombre:'Regeneración mako',desc:'Regeneras 1,2 de vida extra por segundo.',aplicar:p=>{p.regeneracion+=1.2;}},
-    {icono:'🛡️',nombre:'Armadura SOLDADO',desc:'Recibes un 12 % menos de daño.',aplicar:p=>{p.armadura=Math.min(.6,p.armadura+.12);}},
-    {icono:'📏',nombre:'Alcance letal',desc:'+18 de alcance con tu arma.',aplicar:p=>{p.alcance+=18;}},
-    {icono:'🖤',nombre:'Plumas del ala negra',desc:'Sephiroth: +22 de alcance y +5 de daño.',personaje:'sephiroth',aplicar:p=>{p.alcance+=22;p.danio+=5;}},
-    {icono:'🔥',nombre:'Llama eterna',desc:'Génesis: tus quemaduras hacen un 80 % más de daño.',personaje:'genesis',aplicar:p=>{p.quemaduraMult+=.8;}},
-    {icono:'🤍',nombre:'Honor inquebrantable',desc:'Angeal: +30 de vida máxima y 15 % menos de daño recibido.',personaje:'angeal',aplicar:p=>{p.vidaMax+=30;p.vida+=30;p.armadura=Math.min(.6,p.armadura+.15);}}
+    {icono:'❤️',nombre:'Corazón SOLDADO',precio:70,desc:'+25 de vida máxima y te curas 25.',aplicar:p=>{p.vidaMax+=25;p.vida=Math.min(p.vidaMax,p.vida+25);}},
+    {icono:'⚔️',nombre:'Filo reforzado',precio:85,desc:'+7 de daño con tu arma.',aplicar:p=>{p.danio+=7;}},
+    {icono:'💨',nombre:'Paso del ala',precio:75,desc:'+10 % de velocidad de movimiento.',aplicar:p=>{p.velocidad*=1.1;}},
+    {icono:'🌀',nombre:'Combo veloz',precio:110,desc:'Atacas un 15 % más rápido.',aplicar:p=>{p.recargaAtaqueMax*=.85;}},
+    {icono:'🔮',nombre:'Reserva de mako',precio:65,desc:'+30 de maná máximo y recuperas 30.',aplicar:p=>{p.manaMax+=30;p.mana=Math.min(p.manaMax,p.mana+30);}},
+    {icono:'☄️',nombre:'Especial devastador',precio:130,desc:'Tu especial hace un 30 % más de daño y tiene más radio.',aplicar:p=>{p.danioEspecial*=1.3;p.radioEspecial+=15;}},
+    {icono:'⏳',nombre:'Especial frecuente',precio:120,desc:'Tu especial se recarga un 20 % antes.',aplicar:p=>{p.recargaEspecialMax*=.8;}},
+    {icono:'🪶',nombre:'Esquiva fantasma',precio:100,desc:'La esquiva se recarga un 25 % antes.',aplicar:p=>{p.recargaEsquivaMult*=.75;}},
+    {icono:'🧪',nombre:'Botiquín de campo',precio:55,desc:'+2 pociones y te curas 40 ahora.',aplicar:p=>{p.pociones=Math.min(9,p.pociones+2);p.vida=Math.min(p.vidaMax,p.vida+40);}},
+    {icono:'🩸',nombre:'Sed de batalla',precio:140,desc:'Recuperas vida igual al 4 % del daño de tu arma.',aplicar:p=>{p.roboVida+=.04;}},
+    {icono:'🌿',nombre:'Regeneración mako',precio:125,desc:'Regeneras 1,2 de vida extra por segundo.',aplicar:p=>{p.regeneracion+=1.2;}},
+    {icono:'🛡️',nombre:'Armadura SOLDADO',precio:135,desc:'Recibes un 12 % menos de daño.',aplicar:p=>{p.armadura=Math.min(.6,p.armadura+.12);}},
+    {icono:'📏',nombre:'Alcance letal',precio:80,desc:'+18 de alcance con tu arma.',aplicar:p=>{p.alcance+=18;}},
+    {icono:'🖤',nombre:'Plumas del ala negra',precio:180,desc:'Sephiroth: +22 de alcance y +5 de daño.',personaje:'sephiroth',aplicar:p=>{p.alcance+=22;p.danio+=5;}},
+    {icono:'🔥',nombre:'Llama eterna',precio:180,desc:'Génesis: tus quemaduras hacen un 80 % más de daño.',personaje:'genesis',aplicar:p=>{p.quemaduraMult+=.8;}},
+    {icono:'🤍',nombre:'Honor inquebrantable',precio:180,desc:'Angeal: +30 de vida máxima y 15 % menos de daño recibido.',personaje:'angeal',aplicar:p=>{p.vidaMax+=30;p.vida+=30;p.armadura=Math.min(.6,p.armadura+.15);}}
   ];
-  function mostrarEleccionHabilidad(){
-    if(nivelesPendientes<=0||eligiendoHabilidad)return;
-    eligiendoHabilidad=true;
-    $('subida-titulo').textContent='¡Nivel '+jugador.nivel+'!';
-    const disponibles=HABILIDADES.filter(h=>!h.personaje||h.personaje===jugador.personaje);
-    const opciones=[...disponibles].sort(()=>Math.random()-.5).slice(0,3);
+  const HABILIDADES_UNICAS=[
+    {icono:'🪽',nombre:'Ala eterna',precio:900,unica:true,desc:'ÚNICA · Esquiva casi sin recarga, más invulnerable y +20 % de velocidad.',aplicar:p=>{p.recargaEsquivaMult*=.4;p.velocidad*=1.2;}},
+    {icono:'🧬',nombre:'Corazón de Jenova',precio:1100,unica:true,desc:'ÚNICA · +120 de vida máxima, regeneración enorme y robo de vida.',aplicar:p=>{p.vidaMax+=120;p.vida+=120;p.regeneracion+=4;p.roboVida+=.08;}},
+    {icono:'🌌',nombre:'Filo del apocalipsis',precio:1250,unica:true,desc:'ÚNICA · +60 % de daño con tu arma y +35 de alcance.',aplicar:p=>{p.danio*=1.6;p.alcance+=35;}},
+    {icono:'☄️',nombre:'Meteorito gemelo',precio:1000,unica:true,desc:'ÚNICA · Tu especial hace el doble de daño, con más radio y menos recarga.',aplicar:p=>{p.danioEspecial*=2;p.radioEspecial+=60;p.recargaEspecialMax*=.6;}},
+    {icono:'🛡️',nombre:'Armadura de mako',precio:950,unica:true,desc:'ÚNICA · Recibes un 35 % menos de daño y +60 de vida máxima.',aplicar:p=>{p.armadura=Math.min(.75,p.armadura+.35);p.vidaMax+=60;p.vida+=60;}},
+    {icono:'🩸',nombre:'Sed infinita',precio:850,unica:true,desc:'ÚNICA · Recuperas vida igual al 15 % del daño de tu arma.',aplicar:p=>{p.roboVida+=.15;}},
+    {icono:'👻',nombre:'Paso fantasma',precio:800,unica:true,desc:'ÚNICA · +35 % de velocidad y atacas un 30 % más rápido.',aplicar:p=>{p.velocidad*=1.35;p.recargaAtaqueMax*=.7;}},
+    {icono:'🧪',nombre:'Pociones eternas',precio:700,unica:true,desc:'ÚNICA · Tus pociones ya no se gastan y curan el doble.',aplicar:p=>{p.pocionesInfinitas=true;p.pociones=Math.max(p.pociones,3);}},
+    {icono:'🌠',nombre:'Supernova',precio:1500,unica:true,personaje:'sephiroth',desc:'ÚNICA DE SEPHIROTH · Meteorito devastador: daño x2,5 y radio enorme.',aplicar:p=>{p.danioEspecial*=2.5;p.radioEspecial+=90;}},
+    {icono:'🔥',nombre:'Apocalipsis absoluto',precio:1500,unica:true,personaje:'genesis',desc:'ÚNICA DE GÉNESIS · Quemaduras x3 y +40 % de daño.',aplicar:p=>{p.quemaduraMult+=2;p.danio*=1.4;}},
+    {icono:'⚖️',nombre:'Juramento del honor',precio:1500,unica:true,personaje:'angeal',desc:'ÚNICA DE ANGEAL · +180 de vida, 25 % menos de daño y +40 % de daño.',aplicar:p=>{p.vidaMax+=180;p.vida+=180;p.armadura=Math.min(.75,p.armadura+.25);p.danio*=1.4;}}
+  ];
+  function precioHabilidad(h){
+    if(h.unica)return h.precio;
+    return Math.round(h.precio*(1+Math.max(0,jugador.nivel-2)*.12+compras*.07)/5)*5;
+  }
+  function generarOfertas(){
+    const normales=HABILIDADES.filter(h=>!h.personaje||h.personaje===jugador.personaje);
+    const unicas=HABILIDADES_UNICAS.filter(h=>(!h.personaje||h.personaje===jugador.personaje)&&!unicasCompradas.has(h.nombre));
+    const ofertas=[...normales].sort(()=>Math.random()-.5).slice(0,3);
+    if(unicas.length&&Math.random()<.3)ofertas[Math.floor(Math.random()*3)]=unicas[Math.floor(Math.random()*unicas.length)];
+    return ofertas;
+  }
+  function pintarTienda(){
+    $('tienda-oro').textContent=oro;
     const contenedor=$('opciones-habilidad');contenedor.innerHTML='';
-    opciones.forEach((h,i)=>{
+    generarOfertas().forEach((h,i)=>{
+      const precio=precioHabilidad(h);
       const carta=document.createElement('button');
-      carta.type='button';carta.className='carta-habilidad';
-      carta.style.setProperty('--acento',jugador.colorAcento);
-      carta.innerHTML='<span class="icono">'+h.icono+'</span><span class="nombre-hab">'+(i+1)+'. '+h.nombre+'</span><span class="desc-hab">'+h.desc+'</span>';
-      carta.addEventListener('click',()=>elegirHabilidad(h));
+      carta.type='button';carta.className='carta-habilidad'+(h.unica?' unica':'')+(oro<precio?' sin-oro':'');
+      carta.style.setProperty('--acento',h.unica?'#ffd76a':jugador.colorAcento);
+      carta.innerHTML=(h.unica?'<span class="rareza">★ ÚNICA ★</span>':'')+'<span class="icono">'+h.icono+'</span><span class="nombre-hab">'+(i+1)+'. '+h.nombre+'</span><span class="desc-hab">'+h.desc+'</span><span class="precio-hab">🪙 '+precio+'</span>';
+      carta.addEventListener('click',()=>comprarHabilidad(h,precio));
       contenedor.appendChild(carta);
     });
+  }
+  function mostrarEleccionHabilidad(){
+    if(nivelesPendientes<=0||eligiendoHabilidad)return;
+    eligiendoHabilidad=true;tiendaManual=false;
+    $('subida-titulo').textContent='¡Nivel '+jugador.nivel+'!';
+    $('cerrar-tienda').textContent='Seguir sin comprar';
+    pintarTienda();
     $('subida-nivel').classList.remove('oculto');
   }
-  function elegirHabilidad(h){
+  function abrirTienda(){
+    if(!jugando||eligiendoHabilidad||jugador.muerto)return;
+    eligiendoHabilidad=true;tiendaManual=true;
+    $('subida-titulo').textContent='Mercader de la cripta';
+    $('cerrar-tienda').textContent='Seguir luchando';
+    pintarTienda();
+    $('subida-nivel').classList.remove('oculto');
+  }
+  function cerrarTienda(){
     if(!eligiendoHabilidad)return;
-    h.aplicar(jugador);nivelesPendientes--;eligiendoHabilidad=false;
+    eligiendoHabilidad=false;
     $('subida-nivel').classList.add('oculto');
-    textos.push({x:jugador.x,y:jugador.y-110,texto:h.nombre,color:jugador.colorAcento,vida:1.8,tam:24});
-    tono(660,.16,'triangle',.06);actualizarHud();
-    if(nivelesPendientes>0)setTimeout(mostrarEleccionHabilidad,250);
+    if(!tiendaManual&&nivelesPendientes>0){nivelesPendientes--;if(nivelesPendientes>0)setTimeout(mostrarEleccionHabilidad,250);}
+    tiendaManual=false;actualizarHud();
+  }
+  function comprarHabilidad(h,precio){
+    if(!eligiendoHabilidad)return;
+    if(oro<precio){tono(140,.18,'square',.05);$('tienda-texto').innerHTML='No tienes oro suficiente para <b>'+h.nombre+'</b>. Tienes <span id="tienda-oro">'+oro+'</span> 🪙.';return;}
+    oro-=precio;compras++;h.aplicar(jugador);
+    if(h.unica)unicasCompradas.add(h.nombre);
+    textos.push({x:jugador.x,y:jugador.y-110,texto:h.nombre+' · -'+precio+' 🪙',color:h.unica?'#ffd76a':jugador.colorAcento,vida:2,tam:24});
+    tono(880,.16,'triangle',.06);setTimeout(()=>tono(1174,.2,'triangle',.05),110);
+    actualizarHud();
+    if(tiendaManual){pintarTienda();}
+    else{nivelesPendientes--;eligiendoHabilidad=false;$('subida-nivel').classList.add('oculto');if(nivelesPendientes>0)setTimeout(mostrarEleccionHabilidad,250);}
   }
   function ganarXp(cantidad){
     jugador.xp+=cantidad;
@@ -533,7 +591,7 @@
     textos.push({x:e.x+aleatorio(-15,15),y:e.y-45,texto:Math.round(cantidad),color:cantidad>70?'#ffb347':'#fff2cf',vida:.75,tam:cantidad>70?24:18});
     for(let i=0;i<10;i++)particulas.push({x:e.x,y:e.y,vx:aleatorio(-120,120),vy:aleatorio(-120,80),vida:aleatorio(.25,.7),vidaMax:.7,tam:aleatorio(2,5),color:e.tipo==='esqueleto'?'#e8e0c8':'#a51218'});
     if(e.vida<=0&&!e.muerto){
-      e.muerto=true;muertes++;puntos+=e.xp*10+e.oro;ganarXp(e.xp);soltarBotin(e);
+      e.muerto=true;muertes++;puntos+=e.xp*10+e.oro;oro+=Math.round(e.oro*.55);ganarXp(e.xp);soltarBotin(e);
       for(let i=0;i<(e.jefe?90:28);i++)particulas.push({x:e.x,y:e.y,vx:aleatorio(-220,220),vy:aleatorio(-220,140),vida:aleatorio(.4,1.2),vidaMax:1.2,tam:aleatorio(2,7),color:i%4?'#7d0d12':'#e8c87e'});
       tono(e.jefe?55:95,.25,'sawtooth',.045);
     }
@@ -639,9 +697,9 @@
     actualizarHud();
   }
   function usarPocion(p=jugador){
-    if(!jugando||pausado||p.muerto||p.pociones<=0||p.vida>=p.vidaMax)return;
-    p.pociones--;p.vida=Math.min(p.vidaMax,p.vida+65);
-    textos.push({x:p.x,y:p.y-80,texto:'+65 vida',color:'#ff8a8a',vida:1.1,tam:20});tono(520,.15,'sine',.05);actualizarHud();
+    if(!jugando||pausado||p.muerto||(!p.pocionesInfinitas&&p.pociones<=0)||p.vida>=p.vidaMax)return;
+    if(!p.pocionesInfinitas)p.pociones--;const cura=p.pocionesInfinitas?130:65;p.vida=Math.min(p.vidaMax,p.vida+cura);
+    textos.push({x:p.x,y:p.y-80,texto:'+'+cura+' vida',color:'#ff8a8a',vida:1.1,tam:20});tono(520,.15,'sine',.05);actualizarHud();
   }
   function herirJugador(cantidad,p=jugador){
     if(!p.activo||p.muerto||p.invulnerable>0||!jugando)return;
@@ -1197,6 +1255,9 @@
   crearSelectorPersonajes();aplicarEtiquetasPersonaje();
   botonEmpezar.addEventListener('click',empezar);
   botonPausa.addEventListener('click',alternarPausa);
+  $('tienda').addEventListener('click',abrirTienda);
+  $('cerrar-tienda').addEventListener('click',cerrarTienda);
+  $('renovar-ofertas').addEventListener('click',()=>{if(oro<30){tono(140,.15,'square',.05);return;}oro-=30;pintarTienda();actualizarHud();tono(660,.1,'triangle',.04);});
   botonSonido.addEventListener('click',()=>{sonido=!sonido;botonSonido.textContent='Sonido: '+(sonido?'sí':'no');});
   botonPantalla.addEventListener('click',alternarPantallaCompleta);
   document.addEventListener('fullscreenchange',()=>{
@@ -1216,6 +1277,7 @@
     if(tecla==='shift'||tecla==='k')accionLocal('esquivar');
     if(tecla==='l')accionLocal('meteorito');
     if(tecla==='q')accionLocal('pocion');
+    if(tecla==='t')abrirTienda();
     if(tecla==='f')alternarPantallaCompleta();
     if(tecla==='p'||tecla==='escape')alternarPausa();
     if(eligiendoHabilidad&&['1','2','3'].includes(tecla)){

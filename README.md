@@ -10,7 +10,7 @@ Los tres usan ilustraciones de personaje completas con alas grandes y detalladas
 - **Génesis:** rápido y mágico, estocada carmesí estrecha que quema y Apocalipsis ígneo de tres impactos.
 - **Angeal:** muy resistente, golpe circular con onda y empuje, y Juicio del honor enorme.
 
-Al subir de nivel, la partida se detiene y eliges 1 de 3 habilidades al azar: mejoras de vida, daño, velocidad, recargas, especial, esquiva, robo de vida, regeneración, armadura y una habilidad única de cada personaje.
+Las habilidades se compran con oro en la tienda (botón Tienda o tecla T, y también al subir de nivel): 3 ofertas al azar con precio, renovar ofertas por 30 de oro y, de vez en cuando, habilidades ÚNICAS carísimas y de una sola compra —Ala eterna, Corazón de Jenova, Filo del apocalipsis, Meteorito gemelo, Armadura de mako, Sed infinita, Paso fantasma, Pociones eternas y una exclusiva de cada personaje: Supernova, Apocalipsis absoluto y Juramento del honor—.
 
 Cada personaje tiene animación por fotogramas al caminar y al atacar, movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas.
 
