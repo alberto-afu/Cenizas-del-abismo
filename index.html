@@ -189,7 +189,7 @@
   function azar(){semilla=(semilla*1664525+1013904223)>>>0;return semilla/4294967296;}
   function regenerarProps(){
     const zona=zonaActual();props=[];semilla=987654321+oleada*7919;
-    for(let i=0;i<105;i++){
+    for(let i=0;i<80;i++){
       const x=90+azar()*(MUNDO-180),y=90+azar()*(MUNDO-180);
       if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<190)continue;
       const r=azar();
@@ -208,7 +208,7 @@
 
   function ajustarLienzo(){
     const r=escenaEl.getBoundingClientRect();if(!r.width||!r.height)return;
-    const d=Math.min(window.devicePixelRatio||1,2);
+    const d=Math.min(window.devicePixelRatio||1,1.5);
     const ancho=Math.max(1,Math.round(r.width*d)),alto=Math.max(1,Math.round(r.height*d));
     if(lienzo.width!==ancho||lienzo.height!==alto){lienzo.width=ancho;lienzo.height=alto;}
     escalaX=lienzo.width/W;escalaY=lienzo.height/H;
@@ -559,20 +559,43 @@
     }
     p.caminando=moviendo?p.caminando+dt*9:0;
   }
+  function predecirMovimientoLocal(dt){
+    const p=jugador;if(!p.activo||p.muerto)return;
+    const entrada=entradaLocal();let ix=entrada.ix||0,iy=entrada.iy||0,moviendo=false;
+    if(ix||iy){
+      const m=Math.hypot(ix,iy);ix/=m;iy/=m;
+      let wx=(ix/.72+iy/.36)/2,wy=(iy/.36-ix/.72)/2;const wm=Math.hypot(wx,wy);wx/=wm;wy/=wm;
+      const vel=245*zonaActual().velJugador*(p.esquiva>0?1.45:1);
+      p.x=limitar(p.x+wx*vel*dt,45,MUNDO-45);p.y=limitar(p.y+wy*vel*dt,45,MUNDO-45);
+      p.anguloMundo=Math.atan2(wy,wx);p.anguloPantalla=Math.atan2(iy,ix);p.direccion=ix>=0?1:-1;moviendo=true;
+    }else{
+      const objetivoMov=entrada.objetivoId?enemigos.find(e=>e.id===entrada.objetivoId&&!e.muerto):null;
+      const meta=objetivoMov||entrada.destino;
+      if(meta){
+        const dx=meta.x-p.x,dy=meta.y-p.y,d=Math.hypot(dx,dy),parada=objetivoMov?92:12;
+        if(d>parada){p.x+=dx/d*245*zonaActual().velJugador*dt;p.y+=dy/d*245*zonaActual().velJugador*dt;mirarHacia(meta.x,meta.y,p);moviendo=true;}
+      }
+    }
+    p.caminando=moviendo?p.caminando+dt*9:0;
+    const error=Math.hypot(p.tx-p.x,p.ty-p.y);
+    if(error>280){p.x=p.tx;p.y=p.ty;}
+    else if(error>35){const correccion=1-Math.exp(-dt*3);p.x+=(p.tx-p.x)*correccion;p.y+=(p.ty-p.y)*correccion;}
+  }
   function actualizar(dt){
     for(const p of plumas){p.y+=p.v*dt;p.x+=Math.sin(tiempo+p.giro)*12*dt;p.giro+=dt;if(p.y>H+10){p.y=-10;p.x=Math.random()*W;}}
     if(!jugando)return;
     tiempo+=dt;sacudida=Math.max(0,sacudida-dt*22);destello=Math.max(0,destello-dt*2.4);
     if(soyInvitado()){
-      const suavizado=1-Math.exp(-dt*14);
-      for(const p of jugadores)if(p.activo){p.x+=(p.tx-p.x)*suavizado;p.y+=(p.ty-p.y)*suavizado;}
+      const suavizado=1-Math.exp(-dt*18);
+      for(const p of jugadores)if(p.activo&&p!==jugador){p.x+=(p.tx-p.x)*suavizado;p.y+=(p.ty-p.y)*suavizado;}
       for(const e of enemigos){if(e.tx!==undefined){e.x+=(e.tx-e.x)*suavizado;e.y+=(e.ty-e.y)*suavizado;}}
+      predecirMovimientoLocal(dt);
       for(const p of particulas){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;}
       particulas=particulas.filter(p=>p.vida>0);
       for(const t of textos){t.y-=28*dt;t.vida-=dt;}
       textos=textos.filter(t=>t.vida>0);
       temporizadorRed-=dt;
-      if(temporizadorRed<=0){temporizadorRed=.05;enviarRed({tipo:'input',entrada:entradaLocal()});}
+      if(temporizadorRed<=0){temporizadorRed=.033;enviarRed({tipo:'input',entrada:entradaLocal()});}
       actualizarHud();return;
     }
     if(pausado){if(esCooperativo()){temporizadorRed-=dt;if(temporizadorRed<=0){temporizadorRed=.2;enviarEstado();}}return;}
@@ -691,7 +714,7 @@
     actualizarHud();
     if(esCooperativo()&&esAnfitrion){
       temporizadorRed-=dt;
-      if(temporizadorRed<=0){temporizadorRed=.05;enviarEstado();}
+      if(temporizadorRed<=0){temporizadorRed=.033;enviarEstado();}
     }
   }
 
@@ -942,7 +965,7 @@
     if(conexion&&conexion.open){try{conexion.send(datos);}catch(e){}}
   }
   function serializarJugador(p){
-    return {indice:p.indice,nombre:p.nombre,activo:p.activo,x:p.x,y:p.y,radio:p.radio,vida:p.vida,vidaMax:p.vidaMax,mana:p.mana,manaMax:p.manaMax,
+    return {indice:p.indice,nombre:p.nombre,activo:p.activo,x:Math.round(p.x),y:Math.round(p.y),radio:p.radio,vida:p.vida,vidaMax:p.vidaMax,mana:p.mana,manaMax:p.manaMax,
       nivel:p.nivel,xp:p.xp,xpSiguiente:p.xpSiguiente,danio:p.danio,pociones:p.pociones,muerto:p.muerto,reaparece:p.reaparece,direccion:p.direccion,
       anguloPantalla:p.anguloPantalla,anguloMundo:p.anguloMundo,ataque:p.ataque,recargaAtaque:p.recargaAtaque,esquiva:p.esquiva,
       recargaEsquiva:p.recargaEsquiva,recargaMeteorito:p.recargaMeteorito,invulnerable:p.invulnerable,caminando:p.caminando,
@@ -952,8 +975,15 @@
     if(!esCooperativo()||!esAnfitrion)return;
     enviarRed({tipo:'estado',jugando,pausado,terminado,oleada,fase,porSalir,esperaOleada,esperaJefe,oro,muertes,puntos,
       jugadores:jugadores.map(serializarJugador),
-      enemigos:enemigos.map(e=>({...e,empujeX:0,empujeY:0})),
-      proyectiles,botin,peligros,anillos,meteoritos,textos});
+      enemigos:enemigos.map(e=>({id:e.id,x:Math.round(e.x),y:Math.round(e.y),tipo:e.tipo,jefe:e.jefe,nombre:e.nombre,mecanica:e.mecanica,
+        vida:Math.round(e.vida),vidaMax:Math.round(e.vidaMax),radio:e.radio,vel:e.vel,danio:e.danio,xp:e.xp,oro:e.oro,ataque:e.ataque,
+        golpe:e.golpe,color:e.color,color2:e.color2,estado:e.estado,carga:e.carga,dirX:e.dirX,dirY:e.dirY,hab:e.hab,muerto:e.muerto})),
+      proyectiles:proyectiles.map(o=>({...o,x:Math.round(o.x),y:Math.round(o.y)})),
+      botin:botin.map(o=>({...o,x:Math.round(o.x),y:Math.round(o.y)})),
+      peligros:peligros.map(o=>({...o,x:Math.round(o.x),y:Math.round(o.y)})),
+      anillos:anillos.map(o=>({...o,x:Math.round(o.x),y:Math.round(o.y)})),
+      meteoritos:meteoritos.map(o=>({...o,x:Math.round(o.x),y:Math.round(o.y)})),
+      textos:textos.slice(-8)});
   }
   function aplicarEstado(datos){
     const oleadaAnterior=oleada;
