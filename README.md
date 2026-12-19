@@ -4,9 +4,11 @@ Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth
 
 ## Personajes
 
-- **Sephiroth:** equilibrado, Masamune de gran alcance y Meteorito.
-- **Génesis:** rápido y mágico, estoque carmesí y Apocalipsis ígneo frecuente.
-- **Angeal:** muy resistente, espada mortal de golpes enormes y Juicio del honor.
+- **Sephiroth:** equilibrado, corte amplísimo de Masamune con plumas negras y Meteorito.
+- **Génesis:** rápido y mágico, estocada carmesí estrecha que quema y Apocalipsis ígneo de tres impactos.
+- **Angeal:** muy resistente, golpe circular con onda y empuje, y Juicio del honor enorme.
+
+Al subir de nivel, la partida se detiene y eliges 1 de 3 habilidades al azar: mejoras de vida, daño, velocidad, recargas, especial, esquiva, robo de vida, regeneración, armadura y una habilidad única de cada personaje.
 
 ## Cómo jugar
 
