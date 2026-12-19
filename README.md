@@ -4,7 +4,7 @@ Minijuego web ARPG isométrico creado por Alberto y Muse. Eliges entre Sephiroth
 
 ## Personajes
 
-Los tres tienen modelos detallados dibujados con código: proporciones más adultas, rostro con rasgos, pelo por mechones, hombreras metálicas, abrigo con pliegues, cinturón, botas, ala de plumas en capas y armas con hoja, guarda y empuñadura.
+Los tres usan ilustraciones de personaje completas con alas grandes y detalladas: ala negra en Sephiroth y Génesis, ala blanca en Angeal. Los enemigos también tienen ilustraciones propias y amenazantes: esqueleto con ojos brillantes, demonio cornudo alado, cultista encapuchado y bruto con cadenas; los jefes usan versiones grandes con aura.
 
 - **Sephiroth:** equilibrado, corte amplísimo de Masamune con plumas negras y Meteorito.
 - **Génesis:** rápido y mágico, estocada carmesí estrecha que quema y Apocalipsis ígneo de tres impactos.
