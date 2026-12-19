@@ -88,6 +88,19 @@
   .carta-habilidad.sin-oro{opacity:.48}
   #tienda-acciones{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
   #tienda-oro{color:#ffd76a;font-weight:800}
+  #fin-partida{position:absolute;z-index:13;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;background:radial-gradient(circle at 50% 42%,#7d0d1233,#000e 72%)}
+  #fin-partida.oculto{display:none}
+  #fin-partida .tarjeta{width:min(680px,96cqw);max-height:96cqh;overflow:auto}
+  #datos-partida{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+  #datos-partida span{background:#0008;border:1px solid #8a6a35;border-radius:6px;padding:6px 10px;color:#e8dcc0;font:700 13px Georgia}
+  #datos-partida b{color:#ffd76a}
+  #guardar-record{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  #nombre-jugador{min-width:min(260px,70cqw);padding:10px 12px;border:2px solid #8a6a35;border-radius:6px;background:#0a0603;color:#ffe5a3;font:700 16px Georgia;text-align:center}
+  #tabla-clasificacion{width:100%;border-collapse:collapse;margin:8px 0;font:13px Georgia;color:#e8dcc0}
+  #tabla-clasificacion th{color:#ffd76a;text-transform:uppercase;letter-spacing:.08em;font-size:11px;padding:6px 4px;border-bottom:2px solid #8a6a35}
+  #tabla-clasificacion td{padding:5px 4px;border-bottom:1px solid #8a6a3555}
+  #tabla-clasificacion tr.destacada td{background:#ffd76a22;color:#ffe9a8;font-weight:800}
+  #fin-acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
   @container (max-height:400px){
     #mensaje{padding:8px}.tarjeta{max-height:97cqh;padding:10px 16px}.tarjeta:before,.tarjeta:after{display:none}
     .tarjeta h1{font-size:clamp(25px,10cqh,40px);margin:2px 0}.tarjeta h2{font-size:12px}.tarjeta p{font-size:12px;line-height:1.35;margin:6px 0}
@@ -113,6 +126,8 @@
         <button id="pausa" type="button">Pausa</button>
         <button id="sonido" type="button">Sonido: sí</button>
         <button id="pantalla-completa" type="button">Pantalla completa</button>
+        <button id="clasificacion" type="button">🏆 Clasificación</button>
+        <button id="abandonar" type="button">🚪 Abandonar partida</button>
       </nav>
     </header>
 
@@ -153,6 +168,25 @@
         </div>
       </div>
     </div>
+    <div id="fin-partida" class="oculto" role="dialog" aria-label="Fin de la partida y clasificación">
+      <div class="tarjeta">
+        <h2 id="fin-subtitulo">La cripta te reclama</h2>
+        <h1 id="fin-titulo">Has caído</h1>
+        <div id="datos-partida"></div>
+        <div id="guardar-record">
+          <input id="nombre-jugador" type="text" maxlength="18" placeholder="Tu nombre" aria-label="Tu nombre">
+          <button id="guardar-puntuacion" type="button">Guardar en la tabla</button>
+        </div>
+        <table id="tabla-clasificacion" aria-label="Tabla de clasificación">
+          <thead><tr><th>#</th><th>Nombre</th><th>Personaje</th><th>Oleada</th><th>Nivel</th><th>Muertes</th><th>Oro</th><th>Puntos</th></tr></thead>
+          <tbody id="filas-clasificacion"></tbody>
+        </table>
+        <div id="fin-acciones">
+          <button id="otra-partida" type="button">Volver a descender</button>
+          <button id="ir-menu" type="button">Menú de personajes</button>
+        </div>
+      </div>
+    </div>
     <div id="mensaje">
       <div class="tarjeta">
         <h2>SOLDADO · Primera Clase</h2>
@@ -178,7 +212,7 @@
   let escalaX=1,escalaY=1;
   let jugando=false,pausado=false,terminado=false,ultimo=performance.now(),tiempo=0;
   let oleada=1,porSalir=0,totalOleada=0,modificadorOleada=null,temporizadorSalida=0,esperaOleada=0,esperaJefe=0,fase='oleada',muertes=0,oro=0,puntos=0;
-  let record=Number(localStorage.getItem('sephiroth-cripta-record')||0);
+  let record=Number(localStorage.getItem('sephiroth-cripta-record')||0),puntuacionGuardada=false,ultimaFilaGuardada=-1;
   let sonido=true,audio=null,sacudida=0,destello=0;
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],meteoritos=[],plumas=[],peligros=[],anillos=[],efectos=[];
   let nivelesPendientes=0,eligiendoHabilidad=false,tiendaManual=false,compras=0;const unicasCompradas=new Set();
@@ -314,19 +348,63 @@
       Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
     jugador=jugadores[0];contadorEnemigos=1;
-    oleada=1;muertes=0;oro=100;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];meteoritos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;$('subida-nivel').classList.add('oculto');
+    oleada=1;muertes=0;oro=100;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];meteoritos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;puntuacionGuardada=false;ultimaFilaGuardada=-1;$('subida-nivel').classList.add('oculto');$('fin-partida').classList.add('oculto');
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
   }
   function empezar(){
     reiniciar();jugando=true;pausado=false;terminado=false;mensajeEl.classList.add('oculto');
     botonPausa.textContent='Pausa';tono(110,.25,'triangle',.07);setTimeout(()=>tono(165,.3,'triangle',.05),120);
   }
+  function leerClasificacion(){
+    try{const lista=JSON.parse(localStorage.getItem('cripta-clasificacion')||'[]');return Array.isArray(lista)?lista:[];}catch(e){return [];}
+  }
+  function pintarClasificacion(){
+    const lista=leerClasificacion().sort((a,b)=>b.puntos-a.puntos).slice(0,10);
+    const cuerpo=$('filas-clasificacion');cuerpo.innerHTML='';
+    if(!lista.length){cuerpo.innerHTML='<tr><td colspan="8">Todavía no hay partidas guardadas. ¡Sé el primero!</td></tr>';return;}
+    lista.forEach((r,i)=>{
+      const fila=document.createElement('tr');
+      if(i===ultimaFilaGuardada)fila.className='destacada';
+      const celdas=[i+1,r.nombre,r.personaje,r.oleada,r.nivel,r.muertes,r.oro,r.puntos];
+      celdas.forEach(valor=>{const td=document.createElement('td');td.textContent=valor;fila.appendChild(td);});
+      cuerpo.appendChild(fila);
+    });
+  }
+  function mostrarFin(titulo,subtitulo){
+    $('fin-titulo').textContent=titulo;$('fin-subtitulo').textContent=subtitulo;
+    $('datos-partida').innerHTML='<span>Personaje <b>'+personajeSeleccionado.nombre+'</b></span><span>Oleada <b>'+oleada+'</b></span><span>Nivel <b>'+jugador.nivel+'</b></span><span>Muertes <b>'+muertes+'</b></span><span>Oro <b>'+oro+'</b></span><span>Puntos <b>'+puntos+'</b></span><span>Récord <b>'+record+'</b></span>';
+    $('nombre-jugador').value=localStorage.getItem('cripta-nombre')||'';
+    $('guardar-record').style.display=puntuacionGuardada?'none':'flex';
+    pintarClasificacion();
+    $('fin-partida').classList.remove('oculto');
+  }
   function terminar(){
     jugando=false;terminado=true;record=Math.max(record,puntos);localStorage.setItem('sephiroth-cripta-record',record);
-    mensajeEl.querySelector('h2').textContent='La cripta te reclama';
-    mensajeEl.querySelector('h1').textContent='Has caído';
-    mensajeEl.querySelector('p').innerHTML='Oleada <strong>'+oleada+'</strong> · Nivel <strong>'+jugador.nivel+'</strong> · Oro <strong>'+oro+'</strong> · Muertes <strong>'+muertes+'</strong><br>Récord: '+record+' puntos';
-    botonEmpezar.textContent='Volver a descender con '+personajeSeleccionado.nombre;mensajeEl.classList.remove('oculto');tono(65,.7,'sawtooth',.06);
+    mostrarFin('Has caído','La cripta te reclama');
+    tono(65,.7,'sawtooth',.06);
+  }
+  function abandonarPartida(){
+    if(!jugando)return;
+    jugando=false;terminado=true;pausado=false;botonPausa.textContent='Pausa';
+    record=Math.max(record,puntos);localStorage.setItem('sephiroth-cripta-record',record);
+    mostrarFin('Partida abandonada','Has salido de la cripta');
+    tono(110,.35,'triangle',.05);
+  }
+  function verClasificacion(){
+    if(jugando){abandonarPartida();return;}
+    mostrarFin('🏆 Clasificación','Las mejores partidas de este dispositivo');
+  }
+  function guardarPuntuacion(){
+    if(puntuacionGuardada)return;
+    const nombre=($('nombre-jugador').value.trim()||'Sin nombre').slice(0,18);
+    localStorage.setItem('cripta-nombre',nombre);
+    const lista=leerClasificacion();
+    lista.push({nombre,personaje:personajeSeleccionado.nombre,oleada,nivel:jugador.nivel,muertes,oro,puntos,fecha:new Date().toISOString()});
+    lista.sort((a,b)=>b.puntos-a.puntos);
+    ultimaFilaGuardada=lista.findIndex(r=>r.nombre===nombre&&r.puntos===puntos&&r.oleada===oleada&&r.muertes===muertes);
+    localStorage.setItem('cripta-clasificacion',JSON.stringify(lista.slice(0,25)));
+    puntuacionGuardada=true;$('guardar-record').style.display='none';
+    pintarClasificacion();tono(880,.16,'triangle',.06);
   }
 
   const MODIFICADORES_OLEADA=[
@@ -1271,6 +1349,12 @@
   $('renovar-ofertas').addEventListener('click',()=>{if(oro<30){tono(140,.15,'square',.05);return;}oro-=30;pintarTienda();actualizarHud();tono(660,.1,'triangle',.04);});
   botonSonido.addEventListener('click',()=>{sonido=!sonido;botonSonido.textContent='Sonido: '+(sonido?'sí':'no');});
   botonPantalla.addEventListener('click',alternarPantallaCompleta);
+  $('abandonar').addEventListener('click',abandonarPartida);
+  $('clasificacion').addEventListener('click',verClasificacion);
+  $('guardar-puntuacion').addEventListener('click',guardarPuntuacion);
+  $('nombre-jugador').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')guardarPuntuacion();});
+  $('otra-partida').addEventListener('click',empezar);
+  $('ir-menu').addEventListener('click',()=>{$('fin-partida').classList.add('oculto');mensajeEl.classList.remove('oculto');});
   document.addEventListener('fullscreenchange',()=>{
     botonPantalla.textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa';
     requestAnimationFrame(ajustarLienzo);
@@ -1281,6 +1365,7 @@
   if('ResizeObserver' in window)new ResizeObserver(ajustarLienzo).observe(escenaEl);
 
   window.addEventListener('keydown',e=>{
+    if(e.target&&e.target.tagName==='INPUT')return;
     const tecla=e.key.toLowerCase();teclas.add(tecla);
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(tecla))e.preventDefault();
     if(e.repeat)return;
