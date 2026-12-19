@@ -218,12 +218,13 @@
   let semilla=987654321;
   function azar(){semilla=(semilla*1664525+1013904223)>>>0;return semilla/4294967296;}
   function regenerarProps(){
-    const zona=zonaActual();props=[];semilla=987654321+oleada*7919;
+    const zona=zonaActual();props=[];semilla=987654321+oleada*7919;let antorchas=0;
     for(let i=0;i<200;i++){
       const x=90+azar()*(MUNDO-180),y=90+azar()*(MUNDO-180);
       if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<190)continue;
       const r=azar();
-      const tipo=r<.36?zona.props[0]:r<.62?zona.props[1]:r<.82?zona.props[2]:zona.props[3];
+      let tipo=r<.36?zona.props[0]:r<.62?zona.props[1]:r<.82?zona.props[2]:zona.props[3];
+      if(tipo==='antorcha'){if(antorchas>=10)tipo=zona.props.find(q=>q!=='antorcha')||'huesos';else antorchas++;}
       props.push({x,y,tipo,escala:.8+azar()*.55,fase:azar()*6.28});
     }
     escenaEl.style.background='radial-gradient(circle at 50% 38%,'+zona.acento+'22,'+zona.fondo+' 62%)';
@@ -878,7 +879,7 @@
     ctx.strokeStyle=zona.borde;ctx.lineWidth=7;ctx.shadowColor=zona.acento;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
     ctx.strokeStyle='#ffe5a388';ctx.lineWidth=2;ctx.stroke();
     // Antorchas del perímetro
-    for(let i=0;i<=8;i++){
+    for(let i=0;i<=8;i+=4){
       for(const [x,y] of [[i*MUNDO/8,0],[i*MUNDO/8,MUNDO],[0,i*MUNDO/8],[MUNDO,i*MUNDO/8]]){
         const q=proyectar(x,y);if(q.x<-40||q.x>W+40||q.y<-60||q.y>H+40)continue;
         const llama=1+Math.sin(tiempo*10+i*1.7+x*.01)*.18;
