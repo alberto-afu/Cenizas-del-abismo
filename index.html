@@ -80,7 +80,7 @@
       <button id="pantalla-completa" type="button">Pantalla completa</button>
     </header>
 
-    <div id="mision"><strong>Purga la cripta</strong><span id="texto-mision">Sobrevive a la oleada 1 · después, un jefe</span></div>
+    <div id="mision"><strong id="nombre-zona">Cripta de Piedra</strong><span id="texto-mision">Sobrevive a la oleada 1 · después, un jefe</span></div>
     <div id="jefe-salud" class="oculto"><div id="jefe-nombre">Jefe</div><div id="jefe-mecanica"></div><div id="jefe-barra"><div id="jefe-relleno"></div></div></div>
     <div id="marcador">Nivel <b id="nivel">1</b> · Oro <b id="oro">0</b><br>Oleada <b id="oleada">1</b> · Muertes <b id="muertes">0</b></div>
 
@@ -109,7 +109,7 @@
       <div class="tarjeta">
         <h2>Sephiroth</h2>
         <h1>Cripta del Ala Negra</h1>
-        <p>Desciende a la cripta, corta a las hordas con la Masamune, recoge oro, pociones y reliquias, y haz caer el meteorito sobre los demonios.</p>
+        <p>Desciende por cinco zonas que cambian en cada nivel: Cripta de Piedra, Catacumbas de Huesos, Santuario del Vacío, Abismo Helado y Trono del Ala Negra. Tras cada oleada te espera un jefe.</p>
         <p class="instrucciones"><strong>Ordenador:</strong> clic para moverte y atacar · clic derecho o L para meteorito · WASD/flechas · Espacio/J katana · Mayús/K esquiva · Q poción · F pantalla completa.<br>
         <strong>Móvil:</strong> palanca izquierda y botones de la derecha. Toca el suelo para moverte o un enemigo para perseguirlo.</p>
         <button id="empezar" type="button">Entrar en la cripta</button>
@@ -138,15 +138,29 @@
   const jugador={x:MUNDO/2,y:MUNDO/2,radio:24,vida:140,vidaMax:140,mana:100,manaMax:100,nivel:1,xp:0,xpSiguiente:80,danio:30,pociones:3,
     direccion:1,anguloPantalla:0,anguloMundo:0,ataque:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaMeteorito:0,invulnerable:0,caminando:0};
 
-  const props=[];
+  const ZONAS=[
+    {nombre:'Cripta de Piedra',descripcion:'Antorchas y sarcófagos',fondo:'#090605',suelos:['#2b2118','#211a14','#191410','#14110e'],borde:'#6d4e27',acento:'#ff7a2f',ambiente:'#cfd8e6',props:['antorcha','pilar','sarcofago','huesos'],velJugador:1,velEnemigos:1,mana:1,danio:1},
+    {nombre:'Catacumbas de Huesos',descripcion:'Los muertos caminan más rápido',fondo:'#0a0d08',suelos:['#343326','#292b1f','#1e2118','#151810'],borde:'#8a8558',acento:'#d8e6a3',ambiente:'#e8e0c8',props:['huesos','sarcofago','pilar','antorcha'],velJugador:1,velEnemigos:1.12,mana:1,danio:1},
+    {nombre:'Santuario del Vacío',descripcion:'El maná se regenera más rápido',fondo:'#0b0614',suelos:['#2b1d3d','#211631','#181021','#100a18'],borde:'#7a4fb3',acento:'#c792ff',ambiente:'#c792ff',props:['cristal','pilar','antorcha','sarcofago'],velJugador:1,velEnemigos:1.04,mana:1.8,danio:1.05},
+    {nombre:'Abismo Helado',descripcion:'El suelo resbala y todo se mueve más lento',fondo:'#041018',suelos:['#1d3a4a','#17303f','#10242f','#0a1822'],borde:'#62a8c9',acento:'#9ee7ff',ambiente:'#dff6ff',props:['estalagmita','pilar','cristal','huesos'],velJugador:.9,velEnemigos:.88,mana:1.1,danio:1.08},
+    {nombre:'Trono del Ala Negra',descripcion:'Más daño, enemigos más duros y mejor botín',fondo:'#0d0305',suelos:['#35151b','#281016','#1c0b10','#12060a'],borde:'#a33b4a',acento:'#ff5b63',ambiente:'#11131c',props:['estandarte','antorcha','pilar','sarcofago'],velJugador:1.05,velEnemigos:1.08,mana:1.25,danio:1.18}
+  ];
+  function zonaActual(){return ZONAS[(oleada-1)%ZONAS.length];}
+  let props=[];
   let semilla=987654321;
   function azar(){semilla=(semilla*1664525+1013904223)>>>0;return semilla/4294967296;}
-  for(let i=0;i<95;i++){
-    const x=90+azar()*(MUNDO-180),y=90+azar()*(MUNDO-180);
-    if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<190) continue;
-    const r=azar();
-    props.push({x,y,tipo:r<.34?'antorcha':r<.58?'pilar':r<.78?'sarcofago':'huesos',escala:.8+azar()*.55,fase:azar()*6.28});
+  function regenerarProps(){
+    const zona=zonaActual();props=[];semilla=987654321+oleada*7919;
+    for(let i=0;i<105;i++){
+      const x=90+azar()*(MUNDO-180),y=90+azar()*(MUNDO-180);
+      if(Math.hypot(x-MUNDO/2,y-MUNDO/2)<190)continue;
+      const r=azar();
+      const tipo=r<.36?zona.props[0]:r<.62?zona.props[1]:r<.82?zona.props[2]:zona.props[3];
+      props.push({x,y,tipo,escala:.8+azar()*.55,fase:azar()*6.28});
+    }
+    escenaEl.style.background='radial-gradient(circle at 50% 38%,'+zona.acento+'22,'+zona.fondo+' 62%)';
   }
+  regenerarProps();
   for(let i=0;i<70;i++) plumas.push({x:Math.random()*W,y:Math.random()*H,v:8+Math.random()*22,giro:Math.random()*6.28,tam:3+Math.random()*6});
 
   const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -196,6 +210,7 @@
     $('cantidad-pociones').textContent=jugador.pociones;
     $('experiencia-relleno').style.width=limitar(jugador.xp/jugador.xpSiguiente*100,0,100)+'%';
     const jefeActual=enemigos.find(e=>e.jefe&&!e.muerto);
+    $('nombre-zona').textContent=zonaActual().nombre;
     $('texto-mision').textContent=esperaJefe>0?'Algo enorme se acerca…':esperaOleada>0?'La cripta se prepara…':fase==='jefe'&&jefeActual?'Derrota a '+jefeActual.nombre:'Sobrevive a la oleada '+oleada+' · después, un jefe';
     $('jefe-salud').classList.toggle('oculto',!jefeActual);
     if(jefeActual){
@@ -227,8 +242,10 @@
   }
 
   function prepararOleada(){
-    fase='oleada';porSalir=6+oleada*3;temporizadorSalida=.25;
-    textos.push({x:jugador.x,y:jugador.y-120,texto:'OLEADA '+oleada,color:'#e8c87e',vida:2.2,tam:34});
+    fase='oleada';porSalir=6+oleada*3;temporizadorSalida=.25;regenerarProps();
+    const zona=zonaActual();
+    textos.push({x:jugador.x,y:jugador.y-150,texto:zona.nombre.toUpperCase(),color:zona.acento,vida:2.6,tam:32});
+    textos.push({x:jugador.x,y:jugador.y-105,texto:'OLEADA '+oleada+' · '+zona.descripcion,color:'#e8c87e',vida:2.6,tam:19});
     actualizarHud();
   }
   const JEFES=[
@@ -401,7 +418,7 @@
     for(const e of [...enemigos]){
       const d=distancia(jugador,e),ang=Math.atan2(e.y-jugador.y,e.x-jugador.x);
       if(d<132+e.radio&&Math.abs(diferenciaAngulo(ang,jugador.anguloMundo))<1.15){
-        danarEnemigo(e,jugador.danio*aleatorio(.85,1.25),jugador.x,jugador.y);golpeo=true;
+        danarEnemigo(e,jugador.danio*zonaActual().danio*aleatorio(.85,1.25),jugador.x,jugador.y);golpeo=true;
       }
     }
     if(golpeo)tono(180,.09,'square',.035);
@@ -447,7 +464,7 @@
     jugador.recargaMeteorito=Math.max(0,jugador.recargaMeteorito-dt);
     jugador.ataque=Math.max(0,jugador.ataque-dt);jugador.esquiva=Math.max(0,jugador.esquiva-dt);
     jugador.invulnerable=Math.max(0,jugador.invulnerable-dt);
-    jugador.mana=Math.min(jugador.manaMax,jugador.mana+dt*7);
+    jugador.mana=Math.min(jugador.manaMax,jugador.mana+dt*7*zonaActual().mana);
     jugador.vida=Math.min(jugador.vidaMax,jugador.vida+dt*.7);
 
     if(esperaJefe>0){esperaJefe-=dt;if(esperaJefe<=0)crearJefe();}
@@ -479,18 +496,18 @@
       const m=Math.hypot(ix,iy);ix/=m;iy/=m;
       let wx=(ix/.72+iy/.36)/2,wy=(iy/.36-ix/.72)/2;
       const wm=Math.hypot(wx,wy);wx/=wm;wy/=wm;
-      const vel=245*(jugador.esquiva>0?1.45:1);
+      const vel=245*zonaActual().velJugador*(jugador.esquiva>0?1.45:1);
       jugador.x=limitar(jugador.x+wx*vel*dt,45,MUNDO-45);
       jugador.y=limitar(jugador.y+wy*vel*dt,45,MUNDO-45);
       jugador.anguloMundo=Math.atan2(wy,wx);jugador.anguloPantalla=Math.atan2(iy,ix);jugador.direccion=ix>=0?1:-1;moviendo=true;
     }else if(objetivo&&!objetivo.muerto){
       const d=distancia(jugador,objetivo);mirarHacia(objetivo.x,objetivo.y);
-      if(d>92){jugador.x+=(objetivo.x-jugador.x)/d*245*dt;jugador.y+=(objetivo.y-jugador.y)/d*245*dt;moviendo=true;}
+      if(d>92){jugador.x+=(objetivo.x-jugador.x)/d*245*zonaActual().velJugador*dt;jugador.y+=(objetivo.y-jugador.y)/d*245*zonaActual().velJugador*dt;moviendo=true;}
       else atacar();
     }else if(destino){
       const dx=destino.x-jugador.x,dy=destino.y-jugador.y,d=Math.hypot(dx,dy);
       if(d<12)destino=null;
-      else{jugador.x+=dx/d*245*dt;jugador.y+=dy/d*245*dt;mirarHacia(destino.x,destino.y);moviendo=true;}
+      else{jugador.x+=dx/d*245*zonaActual().velJugador*dt;jugador.y+=dy/d*245*zonaActual().velJugador*dt;mirarHacia(destino.x,destino.y);moviendo=true;}
     }
     jugador.caminando=moviendo?jugador.caminando+dt*9:0;
 
@@ -499,7 +516,7 @@
       if(e.jefe&&actualizarJefe(e,dt))continue;
       const dx=jugador.x-e.x,dy=jugador.y-e.y,d=Math.max(1,Math.hypot(dx,dy));
       const alcance=e.tipo==='cultista'?330:e.radio+42;
-      if(d>alcance){e.x+=dx/d*e.vel*dt;e.y+=dy/d*e.vel*dt;}
+      if(d>alcance){const velE=e.vel*zonaActual().velEnemigos;e.x+=dx/d*velE*dt;e.y+=dy/d*velE*dt;}
       else if(e.tipo==='cultista'&&d<210){e.x-=dx/d*e.vel*.7*dt;e.y-=dy/d*e.vel*.7*dt;}
       e.x=limitar(e.x+e.empujeX*dt,40,MUNDO-40);e.y=limitar(e.y+e.empujeY*dt,40,MUNDO-40);
       e.empujeX*=Math.pow(.001,dt);e.empujeY*=Math.pow(.001,dt);
@@ -540,7 +557,7 @@
       m.tiempo-=dt;
       if(m.tiempo<=0&&!m.explotado){
         m.explotado=true;sacudida=16;destello=.55;tono(48,.65,'sawtooth',.09);
-        for(const e of [...enemigos])if(Math.hypot(e.x-m.x,e.y-m.y)<205+e.radio)danarEnemigo(e,(95+jugador.nivel*12)*aleatorio(.85,1.2),m.x,m.y);
+        for(const e of [...enemigos])if(Math.hypot(e.x-m.x,e.y-m.y)<205+e.radio)danarEnemigo(e,(95+jugador.nivel*12)*zonaActual().danio*aleatorio(.85,1.2),m.x,m.y);
         enemigos=enemigos.filter(e=>!e.muerto);
         for(let i=0;i<90;i++)particulas.push({x:m.x,y:m.y,vx:aleatorio(-330,330),vy:aleatorio(-330,220),vida:aleatorio(.35,1.2),vidaMax:1.2,tam:aleatorio(2,8),color:i%3?'#ff7a2f':'#ffd166'});
       }
@@ -568,7 +585,7 @@
 
   function hash(x,y){let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);}
   function dibujarSuelo(){
-    ctx.fillStyle='#070504';ctx.fillRect(0,0,W,H);
+    const zona=zonaActual();ctx.fillStyle=zona.fondo;ctx.fillRect(0,0,W,H);
     const tile=92;
     const minX=Math.floor((jugador.x-1050)/tile),maxX=Math.ceil((jugador.x+1050)/tile);
     const minY=Math.floor((jugador.y-1050)/tile),maxY=Math.ceil((jugador.y+1050)/tile);
@@ -579,14 +596,14 @@
       if(p3.y<-80||p1.y>H+80||p2.x<-120||p4.x>W+120)continue;
       const v=hash(gx,gy),fuera=x<0||y<0||x>=MUNDO||y>=MUNDO;
       ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(p4.x,p4.y);ctx.closePath();
-      ctx.fillStyle=fuera?'#0a0705':v>.82?'#2b2118':v>.55?'#211a14':v>.25?'#191410':'#14110e';ctx.fill();
+      ctx.fillStyle=fuera?'#050403':v>.82?zona.suelos[0]:v>.55?zona.suelos[1]:v>.25?zona.suelos[2]:zona.suelos[3];ctx.fill();
       ctx.strokeStyle='#050403';ctx.lineWidth=2;ctx.stroke();
-      if(v>.72){ctx.strokeStyle='#3a2c1e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo((p1.x+p3.x)/2-18,(p1.y+p3.y)/2);ctx.lineTo((p1.x+p3.x)/2+16,(p1.y+p3.y)/2+5);ctx.stroke();}
+      if(v>.72){ctx.strokeStyle=zona.borde;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo((p1.x+p3.x)/2-18,(p1.y+p3.y)/2);ctx.lineTo((p1.x+p3.x)/2+16,(p1.y+p3.y)/2+5);ctx.stroke();}
     }
     // Borde del mundo
     const esquinas=[[0,0],[MUNDO,0],[MUNDO,MUNDO],[0,MUNDO]].map(([x,y])=>proyectar(x,y));
     ctx.beginPath();esquinas.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
-    ctx.strokeStyle='#6d4e27';ctx.lineWidth=5;ctx.stroke();
+    ctx.strokeStyle=zona.borde;ctx.lineWidth=5;ctx.stroke();
     if(destino){
       const p=proyectar(destino.x,destino.y);ctx.strokeStyle='#e8c87e';ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(p.x,p.y,18+Math.sin(tiempo*8)*3,8,0,0,6.283);ctx.stroke();
@@ -596,15 +613,29 @@
   function dibujarProp(prop){
     const p=proyectar(prop.x,prop.y);if(p.x<-100||p.x>W+100||p.y<-140||p.y>H+80)return;
     ctx.save();ctx.translate(p.x,p.y);ctx.scale(prop.escala,prop.escala);
-    if(prop.tipo==='antorcha'){
+    const zona=zonaActual();
+    if(prop.tipo==='cristal'){
+      sombra({x:0,y:0},30,9);ctx.fillStyle=zona.acento;ctx.shadowColor=zona.acento;ctx.shadowBlur=22;
+      ctx.beginPath();ctx.moveTo(0,-92);ctx.lineTo(20,-28);ctx.lineTo(8,2);ctx.lineTo(-14,2);ctx.lineTo(-24,-38);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#ffffff88';ctx.beginPath();ctx.moveTo(0,-92);ctx.lineTo(8,-30);ctx.lineTo(-3,0);ctx.lineTo(-12,-42);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+    }else if(prop.tipo==='estalagmita'){
+      sombra({x:0,y:0},34,10);ctx.fillStyle='#9ee7ff';ctx.shadowColor='#62a8ff';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.moveTo(-28,2);ctx.lineTo(-8,-74);ctx.lineTo(2,2);ctx.lineTo(16,-104);ctx.lineTo(32,2);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.moveTo(16,-104);ctx.lineTo(22,-35);ctx.lineTo(12,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+    }else if(prop.tipo==='estandarte'){
+      sombra({x:0,y:0},24,8);ctx.fillStyle='#241407';ctx.fillRect(-3,-118,6,118);
+      ctx.fillStyle='#3d0d14';ctx.beginPath();ctx.moveTo(3,-116);ctx.lineTo(58,-102);ctx.lineTo(45,-72);ctx.lineTo(58,-48);ctx.lineTo(3,-58);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#a33b4a';ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#e8edf5';ctx.beginPath();ctx.ellipse(27,-82,16,7,-.5,0,6.283);ctx.fill();
+    }else if(prop.tipo==='antorcha'){
       sombra({x:0,y:0},18,6);
       const luz=ctx.createRadialGradient(0,-62,2,0,-62,105);
-      luz.addColorStop(0,'rgba(255,166,66,.42)');luz.addColorStop(.45,'rgba(255,92,24,.13)');luz.addColorStop(1,'rgba(255,92,24,0)');
+      luz.addColorStop(0,zona.acento+'66');luz.addColorStop(.45,zona.acento+'22');luz.addColorStop(1,zona.acento+'00');
       ctx.fillStyle=luz;ctx.beginPath();ctx.arc(0,-62,105,0,6.283);ctx.fill();
       ctx.fillStyle='#24160d';ctx.fillRect(-4,-58,8,58);ctx.fillStyle='#4a3420';ctx.fillRect(-11,-66,22,10);
       const llama=1+Math.sin(tiempo*11+prop.fase)*.16;
       ctx.save();ctx.translate(0,-76);ctx.scale(1,llama);
-      ctx.fillStyle='#ff7a1f';ctx.beginPath();ctx.moveTo(0,-24);ctx.quadraticCurveTo(14,-4,7,10);ctx.quadraticCurveTo(0,17,-7,10);ctx.quadraticCurveTo(-14,-4,0,-24);ctx.fill();
+      ctx.fillStyle=zona.acento;ctx.beginPath();ctx.moveTo(0,-24);ctx.quadraticCurveTo(14,-4,7,10);ctx.quadraticCurveTo(0,17,-7,10);ctx.quadraticCurveTo(-14,-4,0,-24);ctx.fill();
       ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(0,-13);ctx.quadraticCurveTo(7,-2,3,7);ctx.quadraticCurveTo(0,10,-3,7);ctx.quadraticCurveTo(-7,-2,0,-13);ctx.fill();ctx.restore();
     }else if(prop.tipo==='pilar'){
       sombra({x:0,y:0},34,10);ctx.fillStyle='#33291f';ctx.fillRect(-22,-112,44,112);
@@ -771,7 +802,7 @@
       ctx.fillStyle=t.color;ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(t.texto,s.x,s.y-70);ctx.restore();
     }
     // Niebla y oscuridad
-    ctx.fillStyle='#cfd8e608';
+    ctx.fillStyle=zonaActual().ambiente+'18';
     for(const p of plumas){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.giro);ctx.beginPath();ctx.ellipse(0,0,p.tam,p.tam*.3,.4,0,6.283);ctx.fill();ctx.restore();}
     const oscuridad=ctx.createRadialGradient(W/2,H*.43,150,W/2,H*.43,620);
     oscuridad.addColorStop(0,'rgba(0,0,0,0)');oscuridad.addColorStop(.62,'rgba(0,0,0,.18)');oscuridad.addColorStop(1,'rgba(0,0,0,.78)');
