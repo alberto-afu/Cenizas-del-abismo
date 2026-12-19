@@ -13,7 +13,10 @@
   :fullscreen #envoltura{padding:0;background:#000}
   :fullscreen #escena{width:min(100dvw,calc(100dvh*16/9));border:0;border-radius:0;box-shadow:none}
   canvas{display:block;width:100%;height:100%}
-  header{position:absolute;z-index:8;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  header{position:absolute;z-index:12;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+  #menu-ajustes{display:flex;flex-direction:column;gap:6px;padding:10px;background:linear-gradient(165deg,#241809f2,#070403f2);border:2px solid #8a6a35;border-radius:8px;box-shadow:0 10px 30px #000}
+  #menu-ajustes.oculto{display:none}
+  #menu-ajustes button{min-width:190px}
   button{font-family:Georgia,'Times New Roman',serif;border:1px solid #8a6a3b;background:linear-gradient(#3a2a18,#171008);color:#f0dfb8;border-radius:4px;padding:7px 11px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px #000,inset 0 1px #c9a35f55,0 3px 10px #000}
   button:active{transform:translateY(1px)}
   #mision{position:absolute;z-index:4;top:2cqh;left:1.6cqw;max-width:31cqw;padding:8px 11px;background:linear-gradient(135deg,#100b07dd,#241407cc);border:1px solid #77572e;box-shadow:inset 0 0 18px #000,0 5px 18px #0009;pointer-events:none}
@@ -104,10 +107,13 @@
     <canvas id="lienzo" width="960" height="540"></canvas>
 
     <header>
-      <button id="tienda" type="button">🪙 Tienda</button>
-      <button id="pausa" type="button">Pausa</button>
-      <button id="sonido" type="button">Sonido: sí</button>
-      <button id="pantalla-completa" type="button">Pantalla completa</button>
+      <button id="ajustes" type="button" aria-expanded="false">⚙️ Ajustes</button>
+      <nav id="menu-ajustes" class="oculto" aria-label="Ajustes">
+        <button id="tienda" type="button">🪙 Tienda</button>
+        <button id="pausa" type="button">Pausa</button>
+        <button id="sonido" type="button">Sonido: sí</button>
+        <button id="pantalla-completa" type="button">Pantalla completa</button>
+      </nav>
     </header>
 
     <div id="mision"><strong id="nombre-zona">Cripta de Piedra</strong><span id="texto-mision">Sobrevive a la oleada 1 · después, un jefe</span></div>
@@ -1254,6 +1260,11 @@
   }
   crearSelectorPersonajes();aplicarEtiquetasPersonaje();
   botonEmpezar.addEventListener('click',empezar);
+  const menuAjustes=$('menu-ajustes'),botonAjustes=$('ajustes');
+  function cerrarAjustes(){menuAjustes.classList.add('oculto');botonAjustes.setAttribute('aria-expanded','false');}
+  botonAjustes.addEventListener('click',e=>{e.stopPropagation();const abrir=menuAjustes.classList.contains('oculto');menuAjustes.classList.toggle('oculto',!abrir);botonAjustes.setAttribute('aria-expanded',String(abrir));});
+  menuAjustes.addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='sonido')cerrarAjustes();});
+  document.addEventListener('click',e=>{if(!e.target.closest('header'))cerrarAjustes();});
   botonPausa.addEventListener('click',alternarPausa);
   $('tienda').addEventListener('click',abrirTienda);
   $('cerrar-tienda').addEventListener('click',cerrarTienda);
