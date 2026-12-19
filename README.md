@@ -28,3 +28,7 @@ El mapa es más grande y está limpio: sin columnas, sin esqueletos ni demás de
 El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas ni recursos copiados: todos los dibujos están hechos con código.
 
 Proyecto de aficionado, sin ánimo comercial y sin relación con Square Enix ni Blizzard.
+
+---
+
+© 2026 Alberto_afu & Muse. Todos los derechos reservados.
