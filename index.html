@@ -6,19 +6,23 @@
 <title>Sephiroth: Ala Negra</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;min-height:100%;background:#05070d;color:#eef2ff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-  body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#26365e 0,#0a0f1e 45%,#03040a 100%)}
-  #envoltura{width:min(1100px,100vw);padding:10px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 8px}
+  html,body{margin:0;width:100%;height:100%;background:#05070d;color:#eef2ff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  body{background:radial-gradient(circle at 50% 0%,#26365e 0,#0a0f1e 45%,#03040a 100%)}
+  #envoltura{position:relative;width:100vw;width:100dvw;height:100vh;height:100dvh;display:grid;place-items:center;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  header{position:absolute;z-index:5;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none}
+  header h1{display:none}
   h1{font-size:clamp(22px,4vw,38px);letter-spacing:.12em;margin:0;text-transform:uppercase;text-shadow:0 0 18px #8fb7ff}
   h1 span{color:#b9c9ff;font-weight:400;letter-spacing:.03em;text-transform:none}
-  .botones{display:flex;gap:8px}
-  button{border:1px solid #7188bd;background:#111a30;color:#fff;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer}
+  .botones{display:flex;gap:8px;pointer-events:auto}
+  button{border:1px solid #7188bd;background:#111a30d9;color:#fff;border-radius:999px;padding:8px 13px;font-weight:700;cursor:pointer;backdrop-filter:blur(5px)}
   button:active{transform:scale(.96)}
-  #escena{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 112px);margin:auto;border:1px solid #435985;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #000c,0 0 45px #315ca955;background:#07101f;touch-action:none}
+  #escena{position:relative;width:min(calc(100dvw - 12px),calc((100dvh - 12px)*16/9));aspect-ratio:16/9;border:1px solid #435985;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #000c,0 0 45px #315ca955;background:#07101f;touch-action:none;container-type:size}
+  :fullscreen #envoltura{padding:0;background:#000}
+  :fullscreen #escena{width:min(100dvw,calc(100dvh*16/9));border:0;border-radius:0;box-shadow:none}
+  :fullscreen footer{display:none}
   canvas{display:block;width:100%;height:100%}
-  #hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 2px 8px #000}
-  .panel{background:#050914a8;border:1px solid #ffffff24;border-radius:13px;padding:8px 11px;min-width:190px;backdrop-filter:blur(4px)}
+  #hud{position:absolute;inset:1.8cqh 1.5cqw auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 2px 8px #000}
+  .panel{background:#050914a8;border:1px solid #ffffff24;border-radius:13px;padding:clamp(5px,1.2cqh,10px) clamp(7px,1.2cqw,13px);min-width:clamp(132px,20cqw,230px);backdrop-filter:blur(4px)}
   .etiqueta{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b9c9ff}
   .barra{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:4px 0 7px}
   .relleno{height:100%;border-radius:99px;transition:width .15s}
@@ -32,20 +36,22 @@
   .tarjeta h2{margin:0 0 10px;font-size:clamp(28px,6vw,52px);letter-spacing:.08em}
   .tarjeta p{line-height:1.55;color:#d8e2ff}
   .tarjeta button{font-size:18px;padding:13px 24px;background:linear-gradient(135deg,#324d8f,#151d38)}
-  #controles{position:absolute;inset:auto 14px 14px;display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
-  #palanca{width:118px;height:118px;border:1px solid #ffffff45;border-radius:50%;background:#05091455;position:relative;pointer-events:auto;touch-action:none}
-  #mando{width:50px;height:50px;border-radius:50%;background:#dbe7ffcc;position:absolute;left:34px;top:34px;box-shadow:0 4px 18px #000}
-  .acciones{display:grid;grid-template-columns:74px 74px;gap:10px;pointer-events:auto}
-  .acciones button{width:74px;height:74px;border-radius:50%;padding:4px;background:#111a30bb;font-size:12px}
-  .acciones #atacar{grid-row:span 2;height:158px;border-radius:38px;background:linear-gradient(#405da0bb,#111a30bb);font-size:15px}
-  footer{text-align:center;color:#aebddd;font-size:13px;margin-top:8px}
+  #controles{position:absolute;inset:auto 1.5cqw 2cqh;display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
+  #palanca{width:clamp(84px,22cqh,132px);height:clamp(84px,22cqh,132px);border:1px solid #ffffff45;border-radius:50%;background:#05091455;position:relative;pointer-events:auto;touch-action:none}
+  #mando{width:42%;height:42%;border-radius:50%;background:#dbe7ffcc;position:absolute;left:29%;top:29%;box-shadow:0 4px 18px #000}
+  .acciones{display:grid;grid-template-columns:repeat(2,clamp(58px,14cqh,82px));gap:clamp(6px,1.6cqh,11px);pointer-events:auto}
+  .acciones button{width:clamp(58px,14cqh,82px);height:clamp(58px,14cqh,82px);border-radius:50%;padding:4px;background:#111a30bb;font-size:clamp(10px,2.2cqh,13px)}
+  .acciones #atacar{grid-row:span 2;height:calc(clamp(58px,14cqh,82px)*2 + clamp(6px,1.6cqh,11px));border-radius:999px;background:linear-gradient(#405da0bb,#111a30bb);font-size:clamp(12px,2.6cqh,16px)}
+  footer{position:absolute;z-index:4;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;color:#dbe7ff;font-size:13px;text-shadow:0 2px 8px #000;pointer-events:none}
   @media (max-width:700px){
-    #envoltura{padding:5px} header{margin-bottom:4px} footer{display:none}
-    #escena{max-height:calc(100vh - 62px);border-radius:12px}
-    .panel{min-width:145px;padding:6px 8px} #marcador{font-size:13px}
-    #palanca{width:102px;height:102px} #mando{left:27px;top:27px;width:48px;height:48px}
-    .acciones{grid-template-columns:62px 62px;gap:7px}.acciones button{width:62px;height:62px}.acciones #atacar{height:131px}
-    .tarjeta{padding:18px}.tarjeta p{font-size:14px}
+    header{top:max(6px,env(safe-area-inset-top))} .botones{gap:5px} .botones button{padding:6px 9px;font-size:12px}
+    footer{display:none} #escena{border-radius:12px}
+    .panel{min-width:clamp(118px,31cqw,170px)} #marcador{font-size:13px}
+    .tarjeta{padding:16px;max-height:92cqh;overflow:auto}.tarjeta p{font-size:14px;margin:8px 0}.tarjeta h2{font-size:clamp(26px,9cqh,44px)}
+  }
+  @media (max-height:500px){
+    .botones{gap:5px}.botones button{padding:6px 9px;font-size:12px}.panel{min-width:clamp(118px,24cqw,190px)}
+    .tarjeta{padding:12px 18px}.tarjeta p{font-size:13px;line-height:1.35;margin:6px 0}.tarjeta button{font-size:15px;padding:9px 18px}
   }
 </style>
 </head>
@@ -56,6 +62,7 @@
     <div class="botones">
       <button id="pausa" type="button">Pausa</button>
       <button id="sonido" type="button">Sonido: sí</button>
+      <button id="pantalla-completa" type="button">Pantalla completa</button>
     </div>
   </header>
 
@@ -84,7 +91,7 @@
       <div class="tarjeta">
         <h2>ALA NEGRA</h2>
         <p>Controlas a <strong>Sephiroth</strong>. Derrota las oleadas con su katana, esquiva los disparos y carga el meteorito acabando con enemigos.</p>
-        <p><strong>Ordenador:</strong> WASD o flechas para moverte · Espacio/J para atacar · Mayús/K para esquivar · L para el meteorito.<br>
+        <p><strong>Ordenador:</strong> WASD o flechas para moverte · Espacio/J para atacar · Mayús/K para esquivar · L para el meteorito · F para pantalla completa.<br>
         <strong>Móvil:</strong> palanca izquierda y botones de la derecha.</p>
         <button id="empezar" type="button">Empezar</button>
       </div>
@@ -108,6 +115,9 @@
   const botonEmpezar = document.getElementById('empezar');
   const botonPausa = document.getElementById('pausa');
   const botonSonido = document.getElementById('sonido');
+  const botonPantallaCompleta = document.getElementById('pantalla-completa');
+  const escenaEl = document.getElementById('escena');
+  let escalaLienzoX = 1, escalaLienzoY = 1;
 
   let record = Number(localStorage.getItem('sephiroth-record') || 0);
   let jugando = false, pausado = false, terminado = false;
@@ -128,6 +138,20 @@
   for (let i=0;i<55;i++) plumas.push({x:Math.random()*W,y:Math.random()*H,v:12+Math.random()*28,giro:Math.random()*6.28,tam:4+Math.random()*7});
 
   function limitar(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+  function ajustarLienzo(){
+    const rect = escenaEl.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    const densidad = Math.min(window.devicePixelRatio || 1, 2);
+    const ancho = Math.max(1, Math.round(rect.width * densidad));
+    const alto = Math.max(1, Math.round(rect.height * densidad));
+    if(lienzo.width !== ancho || lienzo.height !== alto){
+      lienzo.width = ancho;
+      lienzo.height = alto;
+    }
+    escalaLienzoX = lienzo.width / W;
+    escalaLienzoY = lienzo.height / H;
+  }
   function distancia(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
   function aleatorio(min,max){ return min + Math.random()*(max-min); }
 
@@ -423,6 +447,7 @@
   }
 
   function dibujar(){
+    ctx.setTransform(escalaLienzoX,0,0,escalaLienzoY,0,0);
     ctx.save();
     if(sacudida>0) ctx.translate(aleatorio(-sacudida,sacudida),aleatorio(-sacudida,sacudida));
     dibujarFondo();
@@ -463,6 +488,7 @@
     if(tecla===' '||tecla==='j') atacar();
     if(tecla==='shift'||tecla==='k') esquivar();
     if(tecla==='l') lanzarMeteorito();
+    if(tecla==='f') alternarPantallaCompleta();
     if(tecla==='p'||tecla==='escape') alternarPausa();
     if(tecla==='enter' && !jugando) empezar();
   });
@@ -474,6 +500,32 @@
   botonEmpezar.addEventListener('click',empezar);
   botonPausa.addEventListener('click',alternarPausa);
   botonSonido.addEventListener('click',()=>{sonidoActivado=!sonidoActivado;botonSonido.textContent='Sonido: '+(sonidoActivado?'sí':'no');});
+
+  async function alternarPantallaCompleta(){
+    try{
+      if(document.fullscreenElement){
+        await document.exitFullscreen();
+      }else{
+        await document.documentElement.requestFullscreen({navigationUI:'hide'});
+        if(screen.orientation && screen.orientation.lock){
+          try{ await screen.orientation.lock('landscape'); }catch(e){}
+        }
+      }
+    }catch(e){
+      try{ await document.documentElement.requestFullscreen(); }catch(error){}
+    }
+    requestAnimationFrame(ajustarLienzo);
+  }
+  function actualizarBotonPantallaCompleta(){
+    botonPantallaCompleta.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    requestAnimationFrame(ajustarLienzo);
+  }
+  botonPantallaCompleta.addEventListener('click',alternarPantallaCompleta);
+  document.addEventListener('fullscreenchange',actualizarBotonPantallaCompleta);
+  window.addEventListener('resize',ajustarLienzo);
+  window.addEventListener('orientationchange',()=>setTimeout(ajustarLienzo,80));
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',ajustarLienzo);
+  if('ResizeObserver' in window) new ResizeObserver(ajustarLienzo).observe(escenaEl);
 
   function enlazarBoton(id,accion){
     const el=document.getElementById(id);
@@ -496,7 +548,7 @@
   }
   palancaEl.addEventListener('pointerup',soltarPalanca);palancaEl.addEventListener('pointercancel',soltarPalanca);
 
-  actualizarHud();requestAnimationFrame(bucle);
+  ajustarLienzo();actualizarHud();requestAnimationFrame(bucle);
 })();
 </script>
 </body>
