@@ -14,6 +14,8 @@ Al subir de nivel, la partida se detiene y eliges 1 de 3 habilidades al azar: me
 
 Cada personaje tiene animación por fotogramas al caminar y al atacar, movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas.
 
+Las cinco zonas tienen suelos con texturas ilustradas propias (piedra con incrustaciones doradas, huesos y musgo, runas del vacío, hielo agrietado y mármol con plumas negras), emblema central de arena, muros perimetrales con antorchas y más decoración.
+
 ## Cómo jugar
 
 - **Ordenador:** clic para moverte y atacar, clic derecho o L para el meteorito, WASD o flechas para moverte, Espacio/J para la katana, Mayús/K para esquivar, Q para poción y F para pantalla completa.
