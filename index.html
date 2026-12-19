@@ -864,7 +864,7 @@
     sombra({x:0,y:0},40,12);ctx.scale(p.direccion*.86,1.14);ctx.translate(0,-rebote);
     const esSeph=p.personaje==='sephiroth',esGen=p.personaje==='genesis',esAng=p.personaje==='angeal';
     const piel=ctx.createLinearGradient(-14,-112,16,-76);
-    piel.addColorStop(0,'#f7e3d3');piel.addColorStop(.55,'#e8c6ac');piel.addColorStop(1,'#bd9273');
+    piel.addColorStop(0,'#fff4ea');piel.addColorStop(.55,'#f3d7c2');piel.addColorStop(1,'#d3a98c');
     const tela=ctx.createLinearGradient(-28,-92,30,-8);
     tela.addColorStop(0,p.colorAbrigo);tela.addColorStop(.55,'#05070d');tela.addColorStop(1,p.colorAbrigo);
     const metal=ctx.createLinearGradient(-24,-96,26,-58);
@@ -911,13 +911,13 @@
 
     // Piernas, pantalón y botas
     const pierna=(x,desfase)=>{
-      ctx.strokeStyle='#111827';ctx.lineWidth=11;ctx.lineCap='round';
+      ctx.strokeStyle='#2b3a52';ctx.lineWidth=11;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(x,-34);ctx.lineTo(x+desfase*.55,-17);ctx.lineTo(x+desfase,-3);ctx.stroke();
       ctx.strokeStyle='#334155';ctx.lineWidth=3;
       ctx.beginPath();ctx.moveTo(x-2,-32);ctx.lineTo(x+desfase*.55-2,-17);ctx.stroke();
-      ctx.fillStyle='#05070d';ctx.beginPath();
+      ctx.fillStyle='#1f2937';ctx.beginPath();
       ctx.moveTo(x+desfase-7,-7);ctx.lineTo(x+desfase+5,-7);ctx.lineTo(x+desfase+11,-1);ctx.lineTo(x+desfase+10,3);ctx.lineTo(x+desfase-8,3);ctx.closePath();ctx.fill();
-      ctx.fillStyle='#475569';ctx.fillRect(x+desfase-7,-8,13,3);
+      ctx.fillStyle='#94a3b8';ctx.fillRect(x+desfase-7,-8,13,3);
     };
     pierna(-8,paso);pierna(9,-paso);
 
@@ -952,14 +952,20 @@
 
     // Hombreras metálicas segmentadas
     for(const lado of[-1,1]){
-      ctx.save();ctx.translate(lado*20,-86);
+      ctx.save();ctx.translate(lado*17,-86);
       for(let i=0;i<3;i++){
-        ctx.fillStyle=metal;ctx.beginPath();ctx.ellipse(lado*i*2,i*6,13-i*2,8,0,0,6.283);ctx.fill();
+        ctx.fillStyle=metal;ctx.beginPath();ctx.ellipse(lado*i*2,i*6,10-i*2,7,0,0,6.283);ctx.fill();
         ctx.strokeStyle='#111827';ctx.lineWidth=1.3;ctx.stroke();
       }
       ctx.fillStyle='#ffffff88';ctx.beginPath();ctx.ellipse(-4,-4,6,3,-.5,0,6.283);ctx.fill();ctx.restore();
     }
 
+    // Raíz visible del ala sobre la espalda
+    ctx.fillStyle=esAng?'#e8f1fa':'#111827';ctx.beginPath();
+    ctx.ellipse(-13,-82,10,17,-.55,0,6.283);ctx.fill();
+    ctx.strokeStyle=esAng?'#8fa5ba':'#39465c';ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle=esAng?'#b9c9d9':'#2a3448';
+    for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-8,-90+i*6);ctx.quadraticCurveTo(-22,-88+i*7,-34,-80+i*8);ctx.stroke();}
     // Brazo libre con balanceo
     const balanceo=caminando?Math.sin(p.caminando)*7:Math.sin(tiempo*2.2)*2;
     ctx.strokeStyle=p.colorAbrigo;ctx.lineWidth=9;ctx.lineCap='round';
