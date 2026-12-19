@@ -59,6 +59,7 @@
   #cooperativo{margin:14px auto 0;padding:12px;border:1px solid #77572e;background:#09050399}
   #cooperativo strong{display:block;color:#e8c87e;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
   .fila-red{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #total-jugadores{font:700 15px Georgia;color:#ffe5a3;background:#120b06;border:1px solid #8a6a3b;border-radius:4px;padding:9px}
   #codigo-sala{width:130px;text-align:center;text-transform:uppercase;letter-spacing:.22em;font:700 18px Georgia;color:#ffe5a3;background:#120b06;border:1px solid #8a6a3b;border-radius:4px;padding:9px}
   #estado-red{min-height:20px;margin:8px 0 0;color:#d8c9a8;font-size:14px}
   #enlace-sala{width:min(520px,100%);margin-top:8px;text-align:center;font:13px Georgia;color:#ffe5a3;background:#120b06;border:1px solid #77572e;border-radius:4px;padding:8px}
@@ -126,8 +127,12 @@
         <strong>Móvil:</strong> palanca izquierda y botones de la derecha. Toca el suelo para moverte o un enemigo para perseguirlo.</p>
         <button id="empezar" type="button">Jugar en solitario</button>
         <div id="cooperativo">
-          <strong>Cooperativo online · 2 jugadores</strong>
+          <strong>Cooperativo online · 2 o 3 jugadores</strong>
           <div class="fila-red">
+            <select id="total-jugadores" aria-label="Jugadores en la sala">
+              <option value="2">2 jugadores</option>
+              <option value="3" selected>3 jugadores</option>
+            </select>
             <button id="crear-sala" type="button">Crear sala</button>
             <input id="codigo-sala" maxlength="6" autocomplete="off" placeholder="CÓDIGO" aria-label="Código de sala">
             <button id="unirse-sala" type="button">Unirse</button>
@@ -156,17 +161,18 @@
   let sonido=true,audio=null,sacudida=0,destello=0;
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],meteoritos=[],plumas=[],peligros=[],anillos=[];
   let destino=null,objetivo=null,punteroActivo=false;
-  let modoRed='solo',esAnfitrion=true,miIndice=0,clientesRed=[],conexion={open:false},codigoSala='',temporizadorRed=0,contadorEnemigos=1,invitadoConectado=false,contadorMensajeRed=1;const mensajesVistos=new Set();
-  let entradaRemota={ix:0,iy:0,destino:null,objetivoId:null};
+  let modoRed='solo',esAnfitrion=true,miIndice=0,clientesRed=[],conexion={open:false},codigoSala='',temporizadorRed=0,contadorEnemigos=1,invitadoConectado=false,contadorMensajeRed=1,totalJugadores=2,miClienteRed='cliente-'+Math.random().toString(36).slice(2,12),clientesInvitados=[null,null,null],asignadoRed=false;const mensajesVistos=new Set();
+  let entradasRemotas=[null,{ix:0,iy:0,destino:null,objetivoId:null},{ix:0,iy:0,destino:null,objetivoId:null}];
   const teclas=new Set(),palanca={activa:false,id:null,x:0,y:0};
 
   function crearJugador(indice){
-    return {indice,nombre:indice===0?'Sephiroth':'Ala Carmesí',activo:indice===0,x:MUNDO/2+(indice?85:-85),y:MUNDO/2,tx:MUNDO/2,ty:MUNDO/2,radio:24,
+    const nombres=['Sephiroth','Ala Carmesí','Ala Dorada'],desplazamientos=[-95,0,95];
+    return {indice,nombre:nombres[indice],activo:indice===0,x:MUNDO/2+desplazamientos[indice],y:MUNDO/2,tx:MUNDO/2+desplazamientos[indice],ty:MUNDO/2,radio:24,
       vida:140,vidaMax:140,mana:100,manaMax:100,nivel:1,xp:0,xpSiguiente:80,danio:30,pociones:3,muerto:false,reaparece:0,
       direccion:1,anguloPantalla:0,anguloMundo:0,ataque:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaMeteorito:0,invulnerable:0,caminando:0,
-      colorPelo:indice===0?'#e8edf5':'#7d1020',colorAla:indice===0?'#07090f':'#2b0710',colorAbrigo:indice===0?'#11141d':'#2b0d14'};
+      colorPelo:['#e8edf5','#7d1020','#d9a441'][indice],colorAla:['#07090f','#2b0710','#3a2a08'][indice],colorAbrigo:['#11141d','#2b0d14','#33270f'][indice]};
   }
-  const jugadores=[crearJugador(0),crearJugador(1)];
+  const jugadores=[crearJugador(0),crearJugador(1),crearJugador(2)];
   let jugador=jugadores[0];
   function jugadoresVivos(){return jugadores.filter(p=>p.activo&&!p.muerto&&p.vida>0);}
   function jugadorObjetivo(desde){
@@ -256,11 +262,11 @@
       $('jefe-mecanica').textContent=jefeActual.mecanica+(jefeActual.vida/jefeActual.vidaMax<.3?' · ¡ENFURECIDO!':'');
       $('jefe-relleno').style.width=limitar(jefeActual.vida/jefeActual.vidaMax*100,0,100)+'%';
     }
-    const companero=jugadores[1-miIndice];
-    $('companero').classList.toggle('oculto',!esCooperativo()||!companero.activo);
-    if(esCooperativo()&&companero.activo){
-      $('companero-nombre').textContent=companero.nombre+(companero.muerto?' · reaparece en '+Math.ceil(companero.reaparece)+' s':'');
-      $('companero-relleno').style.width=limitar(companero.vida/companero.vidaMax*100,0,100)+'%';
+    const companeros=jugadores.filter(p=>p.activo&&p.indice!==miIndice);
+    $('companero').classList.toggle('oculto',!esCooperativo()||!companeros.length);
+    if(esCooperativo()&&companeros.length){
+      $('companero-nombre').textContent=companeros.map(p=>p.nombre+' '+Math.ceil(Math.max(0,p.vida))+(p.muerto?' · '+Math.ceil(p.reaparece)+' s':'')).join(' · ');
+      $('companero-relleno').style.width=limitar(companeros.reduce((suma,p)=>suma+p.vida/p.vidaMax,0)/companeros.length*100,0,100)+'%';
     }
     document.querySelector('#hab-katana .recarga').style.height=limitar(jugador.recargaAtaque/.38*100,0,100)+'%';
     document.querySelector('#hab-esquiva .recarga').style.height=limitar(jugador.recargaEsquiva/1.15*100,0,100)+'%';
@@ -269,8 +275,9 @@
 
   function reiniciar(){
     jugadores.forEach((p,i)=>{
-      const activo=i===0||esCooperativo();
-      Object.assign(p,crearJugador(i),{activo,x:MUNDO/2+(i?85:-85),y:MUNDO/2,tx:MUNDO/2+(i?85:-85),ty:MUNDO/2});
+      const activo=i<(esCooperativo()?totalJugadores:1);
+      const base=crearJugador(i);
+      Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
     jugador=jugadores[miIndice];contadorEnemigos=1;
     oleada=1;muertes=0;oro=0;puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];meteoritos=[];peligros=[];anillos=[];
@@ -294,7 +301,7 @@
   }
 
   function prepararOleada(){
-    fase='oleada';porSalir=Math.round((6+oleada*3)*(esCooperativo()?1.45:1));temporizadorSalida=.25;regenerarProps();
+    fase='oleada';porSalir=Math.round((6+oleada*3)*(esCooperativo()?1+.45*(totalJugadores-1):1));temporizadorSalida=.25;regenerarProps();
     const zona=zonaActual();
     textos.push({x:jugador.x,y:jugador.y-150,texto:zona.nombre.toUpperCase(),color:zona.acento,vida:2.6,tam:32});
     textos.push({x:jugador.x,y:jugador.y-105,texto:'OLEADA '+oleada+' · '+zona.descripcion,color:'#e8c87e',vida:2.6,tam:19});
@@ -313,7 +320,7 @@
     const centro=jugadorObjetivo(jugador);
     const ang=Math.random()*Math.PI*2,dist=430;
     const x=limitar(centro.x+Math.cos(ang)*dist,90,MUNDO-90),y=limitar(centro.y+Math.sin(ang)*dist,90,MUNDO-90);
-    const escala=(1+(oleada-1)*.22+ciclo*.35)*(esCooperativo()?1.75:1);
+    const escala=(1+(oleada-1)*.22+ciclo*.35)*(esCooperativo()?1+.75*(totalJugadores-1):1);
     const jefe={id:contadorEnemigos++,x,y,tipo:plantilla.tipo,jefe:true,jefeClave:plantilla.clave,nombre:plantilla.nombre,mecanica:plantilla.mecanica,colorJefe:plantilla.color,
       vida:plantilla.vida*escala,vidaMax:plantilla.vida*escala,vel:plantilla.vel,danio:plantilla.danio*(1+(oleada-1)*.09),radio:plantilla.radio,
       xp:plantilla.xp+oleada*18,oro:plantilla.oro+oleada*25,ataque:1,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28,
@@ -411,7 +418,7 @@
       bruto:{vida:175,vel:58,danio:24,radio:36,xp:55,oro:38},
       guardian:{vida:950,vel:55,danio:34,radio:58,xp:320,oro:350}
     }[tipo];
-    const escala=(1+(oleada-1)*.16)*(esCooperativo()?1.55:1);
+    const escala=(1+(oleada-1)*.16)*(esCooperativo()?1+.55*(totalJugadores-1):1);
     enemigos.push({id:contadorEnemigos++,x,y,tipo,jefe,vida:base.vida*escala,vidaMax:base.vida*escala,vel:base.vel*aleatorio(.88,1.1),danio:base.danio*(1+(oleada-1)*.08),
       radio:base.radio,xp:base.xp,oro:base.oro,ataque:aleatorio(.2,.8),golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28});
   }
@@ -635,7 +642,7 @@
     }
 
     moverJugador(jugador,entradaLocal(),dt,true);
-    if(esCooperativo())moverJugador(jugadores[1],entradaRemota,dt,false);
+    if(esCooperativo())for(let i=1;i<totalJugadores;i++)moverJugador(jugadores[i],entradasRemotas[i],dt,false);
 
     for(const e of enemigos){
       e.golpe=Math.max(0,e.golpe-dt);e.ataque-=dt;
@@ -885,7 +892,7 @@
     ctx.fillStyle='#050403aa';ctx.fillRect(-38,-38,76,76);ctx.strokeStyle='#77572e';ctx.strokeRect(-38,-38,76,76);
     const escala=72/MUNDO;
     for(const e of enemigos){ctx.fillStyle=e.jefe?'#ff7a1f':'#c9151d';ctx.fillRect((e.x-MUNDO/2)*escala-2,(e.y-MUNDO/2)*escala-2,4,4);}
-    for(const p of jugadores)if(p.activo){ctx.fillStyle=p.indice===miIndice?'#fff':'#ff8a9a';ctx.beginPath();ctx.arc((p.x-MUNDO/2)*escala,(p.y-MUNDO/2)*escala,4,0,6.283);ctx.fill();}
+    for(const p of jugadores)if(p.activo){ctx.fillStyle=p.indice===miIndice?'#fff':['#cfd8e6','#ff8a9a','#ffd166'][p.indice];ctx.beginPath();ctx.arc((p.x-MUNDO/2)*escala,(p.y-MUNDO/2)*escala,4,0,6.283);ctx.fill();}
     ctx.restore();
   }
   function dibujar(){
@@ -964,7 +971,7 @@
   function temaRed(rol){return 'sephiroth-cripta-afu/'+codigoSala.toLowerCase()+'/'+rol;}
   function enviarRed(datos){
     if(!esCooperativo()||!clientesRed.length)return;
-    const mensaje=JSON.stringify({...datos,_id:miIndice+'-'+(contadorMensajeRed++)+'-'+Math.random().toString(36).slice(2,8)});
+    const mensaje=JSON.stringify({...datos,cliente:miClienteRed,_id:miIndice+'-'+(contadorMensajeRed++)+'-'+Math.random().toString(36).slice(2,8)});
     const tema=temaRed(esAnfitrion?'anfitrion':'invitado');
     for(const cliente of clientesRed)if(cliente.connected)cliente.publish(tema,mensaje,{qos:0,retain:false});
   }
@@ -978,7 +985,7 @@
   function enviarEstado(){
     if(!esCooperativo()||!esAnfitrion)return;
     enviarRed({tipo:'estado',jugando,pausado,terminado,oleada,fase,porSalir,esperaOleada,esperaJefe,oro,muertes,puntos,
-      jugadores:jugadores.map(serializarJugador),
+      totalJugadores,clientes:clientesInvitados,jugadores:jugadores.map(serializarJugador),
       enemigos:enemigos.map(e=>({id:e.id,x:Math.round(e.x),y:Math.round(e.y),tipo:e.tipo,jefe:e.jefe,nombre:e.nombre,mecanica:e.mecanica,
         vida:Math.round(e.vida),vidaMax:Math.round(e.vidaMax),radio:e.radio,vel:e.vel,danio:e.danio,xp:e.xp,oro:e.oro,ataque:e.ataque,
         golpe:e.golpe,color:e.color,color2:e.color2,estado:e.estado,carga:e.carga,dirX:e.dirX,dirY:e.dirY,hab:e.hab,muerto:e.muerto})),
@@ -993,6 +1000,8 @@
     const oleadaAnterior=oleada;
     jugando=datos.jugando;pausado=datos.pausado;terminado=datos.terminado;oleada=datos.oleada;fase=datos.fase;
     porSalir=datos.porSalir;esperaOleada=datos.esperaOleada;esperaJefe=datos.esperaJefe;oro=datos.oro;muertes=datos.muertes;puntos=datos.puntos;
+    totalJugadores=datos.totalJugadores||datos.jugadores.filter(p=>p.activo).length||2;
+    if(datos.clientes){const miPosicion=datos.clientes.indexOf(miClienteRed);if(miPosicion>0){miIndice=miPosicion;}}
     datos.jugadores.forEach((remoto,i)=>{
       const local=jugadores[i],xAnterior=local.x,yAnterior=local.y;
       Object.assign(local,remoto);local.tx=remoto.x;local.ty=remoto.y;
@@ -1017,31 +1026,49 @@
     if(datos._id){
       if(mensajesVistos.has(datos._id))return;
       mensajesVistos.add(datos._id);
-      if(mensajesVistos.size>600)mensajesVistos.clear();
+      if(mensajesVistos.size>900)mensajesVistos.clear();
     }
     if(esAnfitrion){
+      const indiceInvitado=clientesInvitados.indexOf(datos.cliente);
       if(datos.tipo==='hola'){
-        if(!invitadoConectado){
-          invitadoConectado=true;
-          estadoRed('¡Tu amigo se ha conectado! Empieza la partida cooperativa.');
+        if(indiceInvitado>0){
+          enviarRed({tipo:'asignacion',cliente:datos.cliente,indice:indiceInvitado,totalJugadores});
+          if(jugando||terminado)enviarEstado();
+          return;
+        }
+        const hueco=clientesInvitados.findIndex((cliente,i)=>i>0&&i<totalJugadores&&!cliente);
+        if(hueco<0){enviarRed({tipo:'sala-llena',cliente:datos.cliente});return;}
+        clientesInvitados[hueco]=datos.cliente;
+        enviarRed({tipo:'asignacion',cliente:datos.cliente,indice:hueco,totalJugadores});
+        const conectados=clientesInvitados.filter(Boolean).length;
+        invitadoConectado=conectados>=totalJugadores-1;
+        if(invitadoConectado){
+          estadoRed('¡Ya estáis los '+totalJugadores+'! Empieza la partida cooperativa.');
           empezar();
-        }else enviarEstado();
-      }else if(datos.tipo==='input'&&datos.entrada)entradaRemota=datos.entrada;
-      else if(datos.tipo==='accion'){
-        const p=jugadores[1];
-        if(datos.nombre==='atacar')atacar(p);
-        else if(datos.nombre==='esquivar')esquivar(p);
-        else if(datos.nombre==='meteorito')lanzarMeteorito(datos.punto,p);
-        else if(datos.nombre==='pocion')usarPocion(p);
-      }else if(datos.tipo==='reiniciar')empezar();
+        }else estadoRed('Se ha unido un jugador ('+(conectados+1)+' de '+totalJugadores+'). Esperando al siguiente…');
+      }else if(indiceInvitado>0){
+        if(datos.tipo==='input'&&datos.entrada)entradasRemotas[indiceInvitado]=datos.entrada;
+        else if(datos.tipo==='accion'){
+          const p=jugadores[indiceInvitado];
+          if(datos.nombre==='atacar')atacar(p);
+          else if(datos.nombre==='esquivar')esquivar(p);
+          else if(datos.nombre==='meteorito')lanzarMeteorito(datos.punto,p);
+          else if(datos.nombre==='pocion')usarPocion(p);
+        }else if(datos.tipo==='reiniciar'&&terminado)empezar();
+      }
     }else{
-      if(datos.tipo==='inicio')empezarComoInvitado();
+      if(datos.tipo==='asignacion'&&datos.cliente===miClienteRed){
+        asignadoRed=true;miIndice=datos.indice;totalJugadores=datos.totalJugadores||totalJugadores;jugador=jugadores[miIndice];
+        estadoRed('Estás dentro como '+jugador.nombre+'. Esperando a que se complete la sala de '+totalJugadores+'…');
+      }else if(datos.tipo==='sala-llena'&&datos.cliente===miClienteRed){
+        estadoRed('Esa sala ya está completa.');
+      }else if(datos.tipo==='inicio')empezarComoInvitado();
       else if(datos.tipo==='estado'){invitadoConectado=true;aplicarEstado(datos);}
     }
   }
   function conectarRed(alConectar){
     for(const cliente of clientesRed)try{cliente.end(true);}catch(e){}
-    clientesRed=[];conexion={open:false};invitadoConectado=false;mensajesVistos.clear();
+    clientesRed=[];conexion={open:false};invitadoConectado=false;mensajesVistos.clear();if(esAnfitrion)clientesInvitados=[null,null,null],asignadoRed=false;
     if(typeof mqtt==='undefined'){estadoRed('No se pudo cargar el sistema cooperativo. Revisa tu conexión.');return;}
     const temaEscucha=temaRed(esAnfitrion?'invitado':'anfitrion');
     let avisado=false;
@@ -1072,30 +1099,30 @@
     return codigo;
   }
   function crearSala(){
-    modoRed='coop';esAnfitrion=true;miIndice=0;jugador=jugadores[0];codigoSala=generarCodigo();
+    modoRed='coop';esAnfitrion=true;miIndice=0;jugador=jugadores[0];totalJugadores=Number($('total-jugadores').value)||2;codigoSala=generarCodigo();
     estadoRed('Creando sala '+codigoSala+'…');
     conectarRed(()=>{
       const enlace=location.origin+location.pathname+'?sala='+codigoSala;
       $('codigo-sala').value=codigoSala;
       const campo=$('enlace-sala');campo.hidden=false;campo.value=enlace;
-      estadoRed('Sala '+codigoSala+' creada. Comparte el código o el enlace y espera a tu amigo.');
+      estadoRed('Sala '+codigoSala+' creada para '+totalJugadores+' jugadores. Comparte el código o el enlace con '+(totalJugadores-1===1?'tu amigo':'tus dos amigos')+'.');
       if(navigator.clipboard)navigator.clipboard.writeText(enlace).catch(()=>{});
     });
   }
   function unirseSala(){
     const codigo=$('codigo-sala').value.trim().toUpperCase();
     if(codigo.length!==6){estadoRed('Escribe el código de 6 caracteres de tu amigo.');return;}
-    modoRed='coop';esAnfitrion=false;miIndice=1;jugador=jugadores[1];codigoSala=codigo;
+    modoRed='coop';esAnfitrion=false;asignadoRed=false;miIndice=1;jugador=jugadores[1];codigoSala=codigo;
     estadoRed('Uniéndote a la sala '+codigo+'…');
     conectarRed(()=>{
       estadoRed('Conectado con el servidor de salas. Esperando al anfitrión…');
       enviarRed({tipo:'hola'});
       const saludos=setInterval(()=>{
-        if(invitadoConectado||modoRed!=='coop'){clearInterval(saludos);return;}
+        if(jugando||modoRed!=='coop'){clearInterval(saludos);return;}
         enviarRed({tipo:'hola'});
       },2000);
       setTimeout(()=>{
-        if(!invitadoConectado)estadoRed('No se encontró esa sala. Revisa el código y que tu amigo tenga la sala abierta con la versión nueva.');
+        if(!jugando&&!asignadoRed)estadoRed('No se encontró esa sala. Revisa el código y que tu amigo tenga la sala abierta con la versión nueva.');
       },18000);
     });
   }
