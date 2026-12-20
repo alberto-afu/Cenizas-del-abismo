@@ -96,6 +96,9 @@
   .carta-habilidad.unica .nombre-hab{color:#ffe9a8}
   .carta-habilidad .rareza{display:block;color:#ffd76a;font:800 10px Georgia;letter-spacing:.22em}
   .carta-habilidad.sin-almas{opacity:.48}
+  .carta-habilidad.rara{background:linear-gradient(165deg,#3d2a08,#120b02 75%)!important;border-color:#e8b34b;box-shadow:inset 0 0 0 2px #000,0 0 22px #e8b34b66}
+  .carta-habilidad.rara .nombre-hab{color:#ffe9a8}
+  #hab-frasco .espera-frasco{position:absolute;left:4px;bottom:3px;color:#ffb3a3;font-weight:800;text-shadow:0 1px 3px #000}
   #tienda-acciones{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
   #eleccion-extra{position:absolute;z-index:11;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;background:radial-gradient(circle at 50% 42%,#c792ff33,#000d 72%)}
   #eleccion-extra.oculto{display:none}
@@ -272,7 +275,7 @@
         <button class="habilidad" id="hab-esquiva" type="button">💨<small>Esquiva</small><i class="recarga"></i></button>
         <button class="habilidad" id="hab-especial" type="button">🌑<small>Eclipse</small><i class="recarga"></i></button>
         <button class="habilidad" id="hab-extra" type="button"><span id="icono-extra">🔒</span><small>Extra Nv 5</small><i class="recarga"></i><span class="cantidad" id="coste-extra"></span></button>
-        <button class="habilidad" id="hab-frasco" type="button">🧪<small>Frasco</small><span class="cantidad" id="cantidad-frascos">3/3</span></button>
+        <button class="habilidad" id="hab-frasco" type="button">🧪<small>Frasco</small><i class="recarga"></i><span class="espera-frasco" id="espera-frascos"></span><span class="cantidad" id="cantidad-frascos">3/3</span></button>
       </div>
     </div>
     <div id="experiencia"><div id="experiencia-relleno"></div></div>
@@ -323,7 +326,7 @@
         <p>El fuego se apagó hace siglos. Solo quedan ceniza, ruinas y los que se niegan a caer. Desciende, muere, aprende… y vuelve a descender.</p><p>Te aguardan oleadas sin fin, un jefe tras cada una —dos desde la quinta y tres desde la décima—, cinco zonas malditas y un mercader que solo acepta almas. Lo que compres con ellas decidirá cuánto tardas en caer.</p>
         <h2 style="letter-spacing:.18em;margin-top:10px">Elige tu vaso</h2>
         <div id="selector-personajes" role="radiogroup" aria-label="Selector de personajes"></div>
-        <p class="instrucciones"><strong>En ordenador:</strong> haz clic para moverte y atacar; clic derecho o <b>L</b> para el especial; <b>E</b> para el ataque extra, que despertarás en el nivel 5 y renovarás cada 10 niveles eligiendo cuál empuñar. <b>WASD</b> o flechas para moverte, <b>Espacio/J</b> para el arma, <b>Mayús/K</b> para esquivar, <b>Q</b> para beber del frasco de brasa (solo puedes llevar 3 y rara vez caen más), <b>T</b> para tratar con el mercader y <b>F</b> para la pantalla completa.<br>
+        <p class="instrucciones"><strong>En ordenador:</strong> haz clic para moverte y atacar; clic derecho o <b>L</b> para el especial; <b>E</b> para el ataque extra, que despertarás en el nivel 5 y renovarás cada 10 niveles eligiendo cuál empuñar. <b>WASD</b> o flechas para moverte, <b>Espacio/J</b> para el arma, <b>Mayús/K</b> para esquivar, <b>Q</b> para beber del frasco de brasa (llevas 3 y entre trago y trago debe pasar un minuto; los enemigos solo sueltan, muy de vez en cuando, orbes pequeños de vida y maná que curan muy poco, y el espacio para más frascos solo lo vende el mercader, y rara vez), <b>T</b> para tratar con el mercader y <b>F</b> para la pantalla completa.<br>
         <strong>En móvil:</strong> palanca a la izquierda y botones a la derecha; toca el suelo para avanzar o a un enemigo para darle caza.</p>
         <button id="empezar" type="button">Descender al abismo</button>
       </div>
@@ -376,7 +379,7 @@
   function crearJugador(indice){
     const c=personajeSeleccionado;
     return {indice,personaje:c.clave,nombre:c.nombre,activo:true,x:MUNDO/2,y:MUNDO/2,tx:MUNDO/2,ty:MUNDO/2,radio:24,
-      vida:c.vida,vidaMax:c.vida,mana:c.mana,manaMax:c.mana,nivel:1,xp:0,xpSiguiente:130,danio:c.danio,frascos:3,frascosMax:3,recargaFrasco:0,muerto:false,reaparece:0,
+      vida:c.vida,vidaMax:c.vida,mana:c.mana,manaMax:c.mana,nivel:1,xp:0,xpSiguiente:130,danio:c.danio,frascos:3,frascosMax:3,recargaFrasco:0,esperaFrasco:0,avisoEsperaFrasco:0,muerto:false,reaparece:0,
       velocidad:c.velocidad,alcance:c.alcance,recargaAtaqueMax:c.recargaAtaque,costeEspecial:c.costeEspecial,recargaEspecialMax:c.recargaEspecial,
       danioEspecial:c.danioEspecial,radioEspecial:c.radioEspecial,combo:0,vx:0,vy:0,roboVida:0,regeneracion:0,armadura:0,recargaEsquivaMult:1,quemaduraMult:1,
       direccion:1,anguloPantalla:0,anguloMundo:0,objetivoFijado:null,ataque:0,ataqueMax:.3,anticipacion:.08,ladoAtaque:1,golpePendiente:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaEspecial:0,invulnerable:0,caminando:0,
@@ -855,7 +858,11 @@
     $('mini-mana').style.width=limitar(jugador.mana/jugador.manaMax*100,0,100)+'%';
     $('marcador').classList.toggle('vida-baja',jugador.vida>0&&jugador.vida/jugador.vidaMax<.3);
     $('nivel').textContent=jugador.nivel;$('almas').textContent=almas;$('oleada').textContent=oleada;$('muertes').textContent=muertes;
-    $('cantidad-frascos').textContent=jugador.frascos+'/'+(jugador.frascosMax||3);$('hab-frasco').style.opacity=jugador.frascos>0?'1':'.55';
+    $('cantidad-frascos').textContent=jugador.frascos+'/'+(jugador.frascosMax||3);
+    const esperaF=Math.max(0,jugador.esperaFrasco||0);
+    $('espera-frascos').textContent=esperaF>0?Math.ceil(esperaF)+'s':'';
+    document.querySelector('#hab-frasco .recarga').style.height=limitar(esperaF/60*100,0,100)+'%';
+    $('hab-frasco').style.opacity=jugador.frascos>0&&esperaF<=0?'1':'.55';
     $('experiencia-relleno').style.width=limitar(jugador.xp/jugador.xpSiguiente*100,0,100)+'%';
     const jefesActuales=enemigos.filter(e=>e.jefe&&!e.muerto);
     const numJefes=numJefesOleada();
@@ -1140,13 +1147,16 @@
       botin.push({x:e.x,y:e.y+35,tipo:'reliquia',cantidad:8+oleada*2,nombre:'Trofeo de '+e.nombre+' +'+(8+oleada*2)+' daño',color:e.colorJefe,vida:60});
     }else if(e.elite){botin.push({x:e.x-28,y:e.y,tipo:'almas',cantidad:e.almas,nombre:'Almas de élite',color:'#ffd76a',vida:45});botin.push({x:e.x+28,y:e.y,tipo:'reliquia',cantidad:10+oleada,nombre:'Reliquia de élite +'+(10+oleada)+' daño',color:'#ffd76a',vida:50});}
     else if(r<.13)botin.push({x:e.x+aleatorio(-25,25),y:e.y+aleatorio(-25,25),tipo:'almas',cantidad:Math.round(e.almas*aleatorio(.8,1.5)),nombre:'Almas',color:'#cfe8ff',vida:35});
-    // Curación muy escasa: solo un 2 % de los enemigos suelta frasco de brasa.
-    if(r>=.13&&r<.15)botin.push({x:e.x,y:e.y,tipo:'frasco',cantidad:1,nombre:'Frasco de brasa',color:'#ff5b63',vida:35});
-    else if(r>=.15&&r<.22)botin.push({x:e.x,y:e.y,tipo:'mana',cantidad:1,nombre:'Frasco de vacío',color:'#62a8ff',vida:35});
-    else if(r>=.22&&r<.28){
+    else if(r>=.13&&r<.19){
       const rarezas=[['Reliquia de ceniza','#d8d8d8',6],['Espadón oscuro','#6ea8ff',10],['Amuleto del vacío','#c792ff',14],['Corazón de brasa','#ffb347',20]];
       const q=rarezas[Math.min(rarezas.length-1,Math.floor(Math.pow(Math.random(),1.7)*rarezas.length))];
       botin.push({x:e.x,y:e.y,tipo:'reliquia',cantidad:q[2],nombre:q[0]+' +'+q[2]+' daño',color:q[1],vida:45});
+    }
+    // Orbes de los enemigos (nunca frascos): 2 % de vida y 2 % de maná,
+    // tiradas independientes; curan muy poco y caducan a los 12 s.
+    if(!e.jefe){
+      if(Math.random()<.02)botin.push({x:e.x+aleatorio(-30,30),y:e.y+aleatorio(-30,30),tipo:'orbeVida',cantidad:6,nombre:'+6 de vida',color:'#ff5b63',vida:12});
+      if(Math.random()<.02)botin.push({x:e.x+aleatorio(-30,30),y:e.y+aleatorio(-30,30),tipo:'orbeMana',cantidad:8,nombre:'+8 de maná',color:'#62a8ff',vida:12});
     }
   }
   const HABILIDADES=[
@@ -1158,15 +1168,16 @@
     {icono:'☄️',nombre:'Especial devastador',precio:130,desc:'Tu especial estalla con furia renovada: un 30 % más de daño y mayor radio.',aplicar:p=>{p.danioEspecial*=1.3;p.radioEspecial+=15;}},
     {icono:'⏳',nombre:'Especial frecuente',precio:120,desc:'La espera se acorta: tu especial se recarga un 20 % antes.',aplicar:p=>{p.recargaEspecialMax*=.8;}},
     {icono:'🪶',nombre:'Esquiva fantasma',precio:100,desc:'Te deslizas entre los golpes: la esquiva se recarga un 25 % antes.',aplicar:p=>{p.recargaEsquivaMult*=.75;}},
-    {icono:'🧪',nombre:'Frascos del peregrino',precio:55,desc:'El peregrino comparte su carga: rellena tus frascos hasta el máximo de 3 y te curas 40 ahora; si ya llevas 3, te curas 90.',aplicar:p=>{const lleno=p.frascos>=(p.frascosMax||3);p.frascos=p.frascosMax||3;p.vida=Math.min(p.vidaMax,p.vida+(lleno?90:40));}},
+    {icono:'🧪',nombre:'Frascos del peregrino',precio:55,desc:'El peregrino comparte su carga: rellena tus frascos hasta tu máximo y te curas 40 ahora; si ya los llevas todos, te curas 90.',aplicar:p=>{const lleno=p.frascos>=(p.frascosMax||3);p.frascos=p.frascosMax||3;p.vida=Math.min(p.vidaMax,p.vida+(lleno?90:40));}},
     {icono:'🩸',nombre:'Sed de batalla',precio:140,desc:'La batalla te alimenta: recuperas vida igual al 4 % del daño de tu arma.',aplicar:p=>{p.roboVida+=.04;}},
     {icono:'🌿',nombre:'Regeneración de ceniza',precio:125,desc:'La ceniza te remienda despacio: regeneras 1,2 de vida extra por segundo.',aplicar:p=>{p.regeneracion+=1.2;}},
     {icono:'🛡️',nombre:'Armadura del peregrino',precio:135,desc:'Cuero, hierro y terquedad: recibes un 12 % menos de daño.',aplicar:p=>{p.armadura=Math.min(.6,p.armadura+.12);}},
     {icono:'📏',nombre:'Alcance letal',precio:80,desc:'Matas desde más lejos de lo que te matan: +18 de alcance con tu arma.',aplicar:p=>{p.alcance+=18;}},
-    {icono:'🧲',nombre:'Imán de almas',precio:75,clave:'iman',desc:'Las almas te reconocen y acuden a ti: +45 % de radio de recogida para almas, frascos y reliquias.',aplicar:p=>{p.nivelIman++;p.radioRecogida*=1.45;}},
+    {icono:'🧲',nombre:'Imán de almas',precio:75,clave:'iman',desc:'Las almas te reconocen y acuden a ti: +45 % de radio de recogida para almas, orbes, frascos y reliquias.',aplicar:p=>{p.nivelIman++;p.radioRecogida*=1.45;}},
     {icono:'🖤',nombre:'Capa quemada',precio:180,desc:'Solo para Kael: su capa quemada aún impone respeto. +22 de alcance y +5 de daño.',personaje:'kael',aplicar:p=>{p.alcance+=22;p.danio+=5;}},
     {icono:'🔥',nombre:'Brasa perpetua',precio:180,desc:'Solo para Vesper: una brasa que jamás se apaga. Tus quemaduras infligen un 80 % más de daño.',personaje:'vesper',aplicar:p=>{p.quemaduraMult+=.8;}},
-    {icono:'🤍',nombre:'Alba inquebrantable',precio:180,desc:'Solo para Orin: el alba no se quiebra. +30 de vida máxima y un 15 % menos de daño recibido.',personaje:'orin',aplicar:p=>{p.vidaMax+=30;p.vida+=30;p.armadura=Math.min(.6,p.armadura+.15);}}
+    {icono:'🤍',nombre:'Alba inquebrantable',precio:180,desc:'Solo para Orin: el alba no se quiebra. +30 de vida máxima y un 15 % menos de daño recibido.',personaje:'orin',aplicar:p=>{p.vidaMax+=30;p.vida+=30;p.armadura=Math.min(.6,p.armadura+.15);}},
+    {icono:'🎒',nombre:'Cinturón del peregrino',precio:260,clave:'cinturon',rara:true,desc:'Mercancía rara: un hueco más en el cinturón para llevar otro frasco de brasa, y viene lleno. Solo el mercader puede darte más espacio, y casi nunca lo ofrece.',aplicar:p=>{if((p.frascosMax||3)<6){p.frascosMax=(p.frascosMax||3)+1;p.frascos=Math.min(p.frascosMax,p.frascos+1);}}}
   ];
   const HABILIDADES_UNICAS=[
     {icono:'🌫️',nombre:'Velo de ceniza',precio:900,unica:true,desc:'ÚNICA · Te vuelves humo entre los golpes: esquiva casi sin recarga, más invulnerable y +20 % de velocidad.',aplicar:p=>{p.recargaEsquivaMult*=.4;p.velocidad*=1.2;}},
@@ -1176,7 +1187,7 @@
     {icono:'🛡️',nombre:'Armadura de obsidiana',precio:950,unica:true,desc:'ÚNICA · Obsidiana que ni el abismo araña: recibes un 35 % menos de daño y +60 de vida máxima.',aplicar:p=>{p.armadura=Math.min(.75,p.armadura+.35);p.vidaMax+=60;p.vida+=60;}},
     {icono:'🩸',nombre:'Sed infinita',precio:850,unica:true,desc:'ÚNICA · Una sed que no conoce fondo: recuperas vida igual al 15 % del daño de tu arma.',aplicar:p=>{p.roboVida+=.15;}},
     {icono:'👻',nombre:'Paso fantasma',precio:800,unica:true,desc:'ÚNICA · Ya no caminas: te apareces. +35 % de velocidad y atacas un 30 % más rápido.',aplicar:p=>{p.velocidad*=1.35;p.recargaAtaqueMax*=.7;}},
-    {icono:'🧪',nombre:'Frasco inagotable',precio:700,unica:true,desc:'ÚNICA · El frasco que nunca se vacía del todo: tus frascos curan el doble y se repone uno cada 45 s, hasta el máximo de 3.',aplicar:p=>{p.frascoInagotable=true;p.frascos=p.frascosMax||3;p.recargaFrasco=0;}},
+    {icono:'🧪',nombre:'Frasco inagotable',precio:700,unica:true,desc:'ÚNICA · El frasco que nunca se vacía del todo: tus frascos curan el doble y se repone uno cada 45 s, hasta tu máximo.',aplicar:p=>{p.frascoInagotable=true;p.frascos=p.frascosMax||3;p.recargaFrasco=0;}},
     {icono:'🌑',nombre:'Eclipse Total',precio:1500,unica:true,personaje:'kael',desc:'ÚNICA DE KAEL · El cielo se apaga sobre tus enemigos: Caída del Eclipse con daño ×2,5 y radio enorme.',aplicar:p=>{p.danioEspecial*=2.5;p.radioEspecial+=90;}},
     {icono:'🔥',nombre:'Crepúsculo absoluto',precio:1500,unica:true,personaje:'vesper',desc:'ÚNICA DE VESPER · El crepúsculo arde sin fin: quemaduras ×3 y +40 % de daño.',aplicar:p=>{p.quemaduraMult+=2;p.danio*=1.4;}},
     {icono:'⚖️',nombre:'Juramento del alba',precio:1500,unica:true,personaje:'orin',desc:'ÚNICA DE ORIN · Un juramento grabado en luz: +180 de vida, un 25 % menos de daño recibido y +40 % de daño.',aplicar:p=>{p.vidaMax+=180;p.vida+=180;p.armadura=Math.min(.75,p.armadura+.25);p.danio*=1.4;}}
@@ -1291,13 +1302,20 @@
   }
   function precioHabilidad(h){
     if(h.unica)return h.precio;
-    return Math.round(h.precio*1.25*(1+Math.max(0,jugador.nivel-2)*.14+compras*.09)/5)*5;
+    const base=h.clave==='cinturon'?h.precio+Math.max(0,(jugador.frascosMax||3)-3)*160:h.precio;
+    return Math.round(base*1.25*(1+Math.max(0,jugador.nivel-2)*.14+compras*.09)/5)*5;
   }
   function generarOfertas(){
-    const normales=HABILIDADES.filter(h=>!h.personaje||h.personaje===jugador.personaje);
+    const normales=HABILIDADES.filter(h=>!h.rara&&(!h.personaje||h.personaje===jugador.personaje));
     const unicas=HABILIDADES_UNICAS.filter(h=>(!h.personaje||h.personaje===jugador.personaje)&&!unicasCompradas.has(h.nombre));
     const ofertas=[...normales].sort(()=>Math.random()-.5).slice(0,3);
     if(unicas.length&&Math.random()<.3)ofertas[Math.floor(Math.random()*3)]=unicas[Math.floor(Math.random()*unicas.length)];
+    // El espacio extra de frasco sale muy pocas veces: 8 % por tirada de ofertas.
+    const cinturon=HABILIDADES.find(h=>h.clave==='cinturon');
+    if(cinturon&&(jugador.frascosMax||3)<6&&Math.random()<.08){
+      const huecos=ofertas.map((h,i)=>h.unica?-1:i).filter(i=>i>=0);
+      if(huecos.length)ofertas[huecos[Math.floor(Math.random()*huecos.length)]]=cinturon;
+    }
     return ofertas;
   }
   function pintarTienda(){
@@ -1306,10 +1324,12 @@
     generarOfertas().forEach((h,i)=>{
       const precio=precioHabilidad(h);
       const carta=document.createElement('button');
-      carta.type='button';carta.className='carta-habilidad'+(h.unica?' unica':'')+(almas<precio?' sin-almas':'');
+      carta.type='button';carta.className='carta-habilidad'+(h.unica?' unica':h.rara?' rara':'')+(almas<precio?' sin-almas':'');
       carta.style.setProperty('--acento',h.unica?'#ffd76a':jugador.colorAcento);
-      const descCarta=h.clave==='iman'?h.desc+' Ahora es de nivel '+jugador.nivelIman+': tu radio pasaría de '+Math.round(jugador.radioRecogida)+' a '+Math.round(jugador.radioRecogida*1.45)+'.':h.desc;
-      carta.innerHTML=(h.unica?'<span class="rareza">★ PIEZA ÚNICA ★</span>':'')+'<span class="icono">'+h.icono+'</span><span class="nombre-hab">'+(i+1)+'. '+h.nombre+'</span><span class="desc-hab">'+descCarta+'</span><span class="precio-hab">🔥 '+precio+'</span>';
+      const descCarta=h.clave==='iman'?h.desc+' Ahora es de nivel '+jugador.nivelIman+': tu radio pasaría de '+Math.round(jugador.radioRecogida)+' a '+Math.round(jugador.radioRecogida*1.45)+'.'
+        :h.clave==='cinturon'?h.desc+' Pasarías de llevar '+(jugador.frascosMax||3)+' a '+Math.min(6,(jugador.frascosMax||3)+1)+' frascos (máximo 6).'
+        :h.desc;
+      carta.innerHTML=(h.unica?'<span class="rareza">★ PIEZA ÚNICA ★</span>':h.rara?'<span class="rareza">★ MERCANCÍA RARA ★</span>':'')+'<span class="icono">'+h.icono+'</span><span class="nombre-hab">'+(i+1)+'. '+h.nombre+'</span><span class="desc-hab">'+descCarta+'</span><span class="precio-hab">🔥 '+precio+'</span>';
       carta.addEventListener('click',()=>comprarHabilidad(h,precio));
       contenedor.appendChild(carta);
     });
@@ -1794,7 +1814,11 @@
   }
   function usarFrasco(p=jugador){
     if(!jugando||pausado||ajustesAbiertos||p.muerto||p.frascos<=0||p.vida>=p.vidaMax)return;
-    p.frascos--;if(p.frascoInagotable&&p.recargaFrasco<=0)p.recargaFrasco=45;const cura=p.frascoInagotable?130:65;p.vida=Math.min(p.vidaMax,p.vida+cura);
+    if((p.esperaFrasco||0)>0){
+      if(p===jugador&&(p.avisoEsperaFrasco||0)<=0){p.avisoEsperaFrasco=1.2;textos.push({x:p.x,y:p.y-80,texto:'El frasco aún hierve: espera '+Math.ceil(p.esperaFrasco)+' s',color:'#ffb3a3',vida:1.2,tam:18});tono(160,.14,'square',.04);}
+      return;
+    }
+    p.frascos--;p.esperaFrasco=60;if(p.frascoInagotable&&p.recargaFrasco<=0)p.recargaFrasco=45;const cura=p.frascoInagotable?130:65;p.vida=Math.min(p.vidaMax,p.vida+cura);
     textos.push({x:p.x,y:p.y-80,texto:'+'+cura+' de vida',color:'#ff8a8a',vida:1.1,tam:20});tono(520,.15,'sine',.05);actualizarHud();
   }
   function herirJugador(cantidad,p=jugador){
@@ -1877,6 +1901,7 @@
       p.ataque=Math.max(0,p.ataque-dt);p.esquiva=Math.max(0,p.esquiva-dt);
       if(p.golpePendiente>0){p.golpePendiente-=dt;if(p.golpePendiente<=0&&!p.muerto)resolverGolpe(p);}
       p.invulnerable=Math.max(0,p.invulnerable-dt);
+      p.esperaFrasco=Math.max(0,(p.esperaFrasco||0)-dt);p.avisoEsperaFrasco=Math.max(0,(p.avisoEsperaFrasco||0)-dt);
       if(!p.muerto){
         p.mana=Math.min(p.manaMax,p.mana+dt*7*zonaActual().mana);
         p.vida=Math.min(p.vidaMax,p.vida+dt*(.7+(p.regeneracion||0)));
@@ -2108,7 +2133,7 @@
       const cercanoB=jugadoresVivos().sort((a,c)=>Math.hypot(b.x-a.x,b.y-a.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
       if(cercanoB){
         const dB=Math.hypot(b.x-cercanoB.x,b.y-cercanoB.y);
-        if(dB>=58&&dB<cercanoB.radioRecogida&&!(b.tipo==='frasco'&&cercanoB.frascos>=(cercanoB.frascosMax||3))){
+        if(dB>=58&&dB<cercanoB.radioRecogida&&!(b.tipo==='frasco'&&cercanoB.frascos>=(cercanoB.frascosMax||3))&&!(b.tipo==='orbeVida'&&cercanoB.vida>=cercanoB.vidaMax)&&!(b.tipo==='orbeMana'&&cercanoB.mana>=cercanoB.manaMax)){
           const velIman=520+(1-dB/cercanoB.radioRecogida)*760;
           b.x+=(cercanoB.x-b.x)/Math.max(1,dB)*velIman*dt;
           b.y+=(cercanoB.y-b.y)/Math.max(1,dB)*velIman*dt;
@@ -2116,12 +2141,13 @@
           if(Math.random()<dt*30)particulas.push({x:b.x,y:b.y,vx:aleatorio(-20,20),vy:aleatorio(-45,-10),vida:.35,vidaMax:.35,tam:aleatorio(1.6,3.4),color:b.color});
         }
       }
-      const recogedor=jugadoresVivos().find(p=>Math.hypot(b.x-p.x,b.y-p.y)<58&&!(b.tipo==='frasco'&&p.frascos>=(p.frascosMax||3)));
+      const recogedor=jugadoresVivos().find(p=>Math.hypot(b.x-p.x,b.y-p.y)<58&&!(b.tipo==='frasco'&&p.frascos>=(p.frascosMax||3))&&!(b.tipo==='orbeVida'&&p.vida>=p.vidaMax)&&!(b.tipo==='orbeMana'&&p.mana>=p.manaMax));
       if(recogedor){
         b.vida=0;
         if(b.tipo==='almas'){almas+=b.cantidad;textos.push({x:recogedor.x,y:recogedor.y-75,texto:'+'+b.cantidad+' almas',color:b.color,vida:1,tam:18});}
         if(b.tipo==='frasco'){recogedor.frascos=Math.min(recogedor.frascosMax||3,recogedor.frascos+1);textos.push({x:recogedor.x,y:recogedor.y-75,texto:'Frasco de brasa ('+recogedor.frascos+'/'+(recogedor.frascosMax||3)+')',color:b.color,vida:1.2,tam:18});}
-        if(b.tipo==='mana'){recogedor.mana=recogedor.manaMax;textos.push({x:recogedor.x,y:recogedor.y-75,texto:'Maná colmado',color:b.color,vida:1.2,tam:18});}
+        if(b.tipo==='orbeVida'){recogedor.vida=Math.min(recogedor.vidaMax,recogedor.vida+b.cantidad);textos.push({x:recogedor.x,y:recogedor.y-75,texto:'+'+b.cantidad+' de vida',color:b.color,vida:1,tam:17});}
+        if(b.tipo==='orbeMana'){recogedor.mana=Math.min(recogedor.manaMax,recogedor.mana+b.cantidad);textos.push({x:recogedor.x,y:recogedor.y-75,texto:'+'+b.cantidad+' de maná',color:b.color,vida:1,tam:17});}
         if(b.tipo==='reliquia'){recogedor.danio+=b.cantidad;textos.push({x:recogedor.x,y:recogedor.y-85,texto:b.nombre,color:b.color,vida:1.8,tam:20});}
         tono(880,.1,'sine',.04);
       }else if(b.tipo==='frasco'){
@@ -2366,9 +2392,21 @@
   function dibujarBotin(b){
     const p=proyectar(b.x,b.y);if(p.x<-80||p.x>W+80||p.y<-50||p.y>H+50)return;
     const rebote=Math.sin(tiempo*5+b.x)*3;
+    const esOrbe=b.tipo==='orbeVida'||b.tipo==='orbeMana';
     ctx.save();ctx.translate(p.x,p.y+rebote);sombra({x:0,y:-rebote},18,6);
+    if(esOrbe&&b.vida<3)ctx.globalAlpha=.35+.65*Math.abs(Math.sin(tiempo*10));
     if(b.tipo==='almas'){ctx.fillStyle='#ffd76a';for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(-12+i*4,-4-(i%3)*3,7,4,0,0,6.283);ctx.fill();}}
     else if(b.tipo==='reliquia'){ctx.rotate(Math.PI/4);ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=16;ctx.fillRect(-9,-9,18,18);}
+    else if(esOrbe){
+      const pulso=1+Math.sin(tiempo*6+b.x)*.12;
+      ctx.shadowColor=b.color;ctx.shadowBlur=18;ctx.fillStyle=b.color;
+      ctx.beginPath();ctx.arc(0,-12,10*pulso,0,6.283);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(-3,-16,3.4,0,6.283);ctx.fill();
+      ctx.strokeStyle='#fff2cf';ctx.lineWidth=2;ctx.beginPath();
+      if(b.tipo==='orbeVida'){ctx.moveTo(-5,-12);ctx.lineTo(5,-12);ctx.moveTo(0,-17);ctx.lineTo(0,-7);}
+      else{ctx.moveTo(1,-19);ctx.lineTo(-4,-11);ctx.lineTo(0,-11);ctx.lineTo(-1,-5);ctx.lineTo(5,-13);ctx.lineTo(1,-13);ctx.closePath();}
+      ctx.stroke();
+    }
     else{ctx.fillStyle='#d8e8ff88';ctx.beginPath();ctx.ellipse(0,-12,10,14,0,0,6.283);ctx.fill();ctx.fillStyle=b.color;ctx.beginPath();ctx.ellipse(0,-7,8,9,0,0,6.283);ctx.fill();ctx.fillStyle='#5a3b1d';ctx.fillRect(-4,-30,8,7);}
     ctx.restore();
     ctx.font='700 13px Georgia';ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillStyle=b.color;
