@@ -24,6 +24,14 @@
   #mision span{font-size:clamp(10px,2.2cqh,14px);color:#d8c9a8}
   #marcador{position:absolute;z-index:4;top:2cqh;right:1.6cqw;text-align:right;padding:8px 11px;background:linear-gradient(225deg,#100b07dd,#241407cc);border:1px solid #77572e;box-shadow:inset 0 0 18px #000,0 5px 18px #0009;pointer-events:none;font-size:clamp(10px,2.3cqh,15px);line-height:1.35}
   #marcador b{color:#ffd76a}
+  #marcador{min-width:172px}
+  .mini-barra{height:7px;margin:3px 0;background:#160604;border:1px solid #6d4e27;overflow:hidden}
+  .mini-barra>div{height:100%;width:100%;transition:width .18s}
+  #mini-vida{background:linear-gradient(90deg,#6d0606,#d51d1d,#ff7a2f)}
+  #mini-mana{background:linear-gradient(90deg,#0b2f6d,#1d6fe0,#54c8ff)}
+  #marcador.vida-baja{border-color:#ff3b1f;animation:pulso-vida .7s ease-in-out infinite alternate}
+  #marcador.vida-baja #texto-vida{color:#ff6a5e}
+  @keyframes pulso-vida{from{box-shadow:inset 0 0 18px #000,0 0 4px #ff2a2a66}to{box-shadow:inset 0 0 18px #000,0 0 16px #ff2a2acc}}
   #jefe-salud{position:absolute;z-index:7;top:8.5cqh;left:50%;transform:translateX(-50%);width:min(58cqw,620px);padding:6px 10px 8px;background:linear-gradient(#1c0d07e8,#070302e8);border:1px solid #9a6a35;box-shadow:inset 0 0 22px #000,0 8px 24px #000b;text-align:center;pointer-events:none}
   #jefe-salud.oculto{display:none}
   #jefe-nombre{color:#f0cf8a;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:clamp(12px,2.8cqh,19px);text-shadow:0 2px 6px #000}
@@ -157,7 +165,7 @@
     .acciones button{font-size:10px;padding:2px}
     .acciones #atacar{font-size:11px}
     .acciones #extra{height:32px;font-size:11px}
-    #marcador{top:1.4cqh;font-size:11px;padding:5px 8px}
+    #marcador{top:1.4cqh;min-width:152px;font-size:11px;padding:5px 8px}
     #mision{top:1.4cqh;padding:5px 8px}
     #barra{padding:0 1.4cqw 6px}
     #habilidades{gap:4px}
@@ -188,7 +196,7 @@
     .acciones #extra{height:38px;font-size:12px}
     #mision{top:46px;max-width:44cqw}
     #mision span{display:none}
-    #marcador{top:8px}
+    #marcador{top:8px;min-width:140px;font-size:11px;padding:5px 8px}
     #subida-nivel,#eleccion-extra{left:50%;top:50%;right:auto;bottom:auto;width:100dvw;height:100dvh;transform:translate(-50%,-50%);padding:14px;z-index:20}
     #subida-nivel .tarjeta,#eleccion-extra .tarjeta{width:min(680px,96dvw);max-height:94dvh;padding:16px}
     #subida-nivel h1,#eleccion-extra h1{font-size:clamp(24px,6dvw,38px)}
@@ -230,7 +238,7 @@
 
     <div id="mision"><strong id="nombre-zona">Cripta de la Ceniza</strong><span id="texto-mision">Sobrevive a la oleada 1 · después, un jefe</span></div>
     <div id="jefe-salud" class="oculto"><div id="jefe-nombre">Jefe</div><div id="jefe-mecanica"></div><div id="jefe-barra"><div id="jefe-relleno"></div></div></div>
-    <div id="marcador">❤️ <b id="texto-vida">140/140</b> · 🔵 <b id="texto-mana">100/100</b><br>Nivel <b id="nivel">1</b> · Almas <b id="almas">0</b><br>Oleada <b id="oleada">1</b> · Muertes <b id="muertes">0</b><span id="marcador-iman"></span></div>
+    <div id="marcador">❤️ <b id="texto-vida">140/140</b> · 🔵 <b id="texto-mana">100/100</b><div class="mini-barra"><div id="mini-vida"></div></div><div class="mini-barra"><div id="mini-mana"></div></div>Nivel <b id="nivel">1</b> · Almas <b id="almas">0</b><br>Oleada <b id="oleada">1</b> · Muertes <b id="muertes">0</b><span id="marcador-iman"></span></div>
 
     <div id="controles">
       <div id="palanca" aria-label="Mover al personaje"><div id="mando"></div></div>
@@ -319,7 +327,6 @@
   let oleada=1,porSalir=0,totalOleada=0,modificadorOleada=null,temporizadorSalida=0,esperaOleada=0,esperaJefe=0,fase='oleada',muertes=0,almas=0,puntos=0;
   let record=Number(localStorage.getItem('ceniza-abismo-record')||0),puntuacionGuardada=false,ultimaFilaGuardada=-1;
   let sonido=true,audio=null,sacudida=0,destello=0,golpeCongelado=0;
-  const arcos={vida:1,mana:1,vidaAnterior:null,destello:0}; // arcos de vida/maná alrededor del héroe
   let musica=localStorage.getItem('ceniza-musica')!=='no';
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],impactos=[],brasas=[],peligros=[],anillos=[],efectos=[];
   let proyectilesAliados=[],extrasActivos=[];
@@ -725,6 +732,9 @@
   function actualizarHud(){
     $('texto-vida').textContent=Math.ceil(Math.max(0,jugador.vida))+'/'+jugador.vidaMax;
     $('texto-mana').textContent=Math.floor(Math.max(0,jugador.mana))+'/'+jugador.manaMax;
+    $('mini-vida').style.width=limitar(jugador.vida/jugador.vidaMax*100,0,100)+'%';
+    $('mini-mana').style.width=limitar(jugador.mana/jugador.manaMax*100,0,100)+'%';
+    $('marcador').classList.toggle('vida-baja',jugador.vida>0&&jugador.vida/jugador.vidaMax<.3);
     $('nivel').textContent=jugador.nivel;$('almas').textContent=almas;$('oleada').textContent=oleada;$('muertes').textContent=muertes;
     $('cantidad-frascos').textContent=jugador.frascos;
     $('experiencia-relleno').style.width=limitar(jugador.xp/jugador.xpSiguiente*100,0,100)+'%';
@@ -753,7 +763,7 @@
       const base=crearJugador(i);
       Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
-    jugador=jugadores[0];contadorEnemigos=1;arcos.vida=1;arcos.mana=1;arcos.vidaAnterior=null;arcos.destello=0;
+    jugador=jugadores[0];contadorEnemigos=1;
     oleada=1;muertes=0;almas=50;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];proyectilesAliados=[];extrasActivos=[];particulas=[];textos=[];botin=[];impactos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;eligiendoExtra=false;eleccionesExtraPendientes.length=0;puntuacionGuardada=false;ultimaFilaGuardada=-1;$('subida-nivel').classList.add('oculto');$('eleccion-extra').classList.add('oculto');$('fin-partida').classList.add('oculto');
     aplicarEtiquetasExtra();
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
@@ -2182,61 +2192,6 @@
     for(const p of jugadores)if(p.activo){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((p.x-MUNDO/2)*escala,(p.y-MUNDO/2)*escala,4,0,6.283);ctx.fill();}
     ctx.restore();
   }
-  function dibujarArcosHeroe(){
-    if(!jugando||jugador.muerto)return;
-    const fracVida=limitar(jugador.vida/jugador.vidaMax,0,1);
-    const fracMana=limitar(jugador.mana/jugador.manaMax,0,1);
-    if(arcos.vidaAnterior!==null&&jugador.vida<arcos.vidaAnterior-.5)arcos.destello=1;
-    arcos.vidaAnterior=jugador.vida;
-    arcos.destello=Math.max(0,arcos.destello-.035);
-    arcos.vida+=(fracVida-arcos.vida)*.16;
-    arcos.mana+=(fracMana-arcos.mana)*.16;
-    const pos=proyectar(jugador.x,jugador.y);
-    const cx=pos.x,cy=pos.y-58;
-    const baja=fracVida<.3&&fracVida>0;
-    const pulso=baja?(Math.sin(tiempo*9)*.5+.5):0;
-    const rx=64+pulso*3,ry=74+pulso*3;
-    ctx.save();ctx.lineCap='round';
-    const trazo=(lado,frac,grosor,estilo,brillo)=>{
-      if(frac<=0.001)return;
-      ctx.beginPath();ctx.strokeStyle=estilo;ctx.lineWidth=grosor;
-      ctx.shadowColor=brillo||'transparent';ctx.shadowBlur=brillo?16:0;
-      if(lado<0)ctx.ellipse(cx,cy,rx,ry,0,Math.PI/2,Math.PI/2+Math.PI*frac);
-      else ctx.ellipse(cx,cy,rx,ry,0,Math.PI/2,Math.PI/2-Math.PI*frac,true);
-      ctx.stroke();ctx.shadowBlur=0;
-    };
-    // Fondo oscuro semitransparente + borde dorado de cada semicírculo.
-    for(const lado of[-1,1]){
-      trazo(lado,1,17,'rgba(5,3,2,.72)');
-      trazo(lado,1,17,'rgba(138,106,53,.55)');
-      trazo(lado,1,12,'rgba(20,10,8,.88)');
-    }
-    // Relleno proporcional desde abajo hacia arriba.
-    const colorVida=arcos.destello>0?'#ff6a5e':baja?(pulso>.5?'#ff2a2a':'#c9151d'):'#e01b24';
-    trazo(-1,arcos.vida,11+arcos.destello*4+pulso*2,colorVida,'#ff3b1f');
-    trazo(-1,arcos.vida,4,'rgba(255,190,170,.85)');
-    trazo(1,arcos.mana,11,'#1d6fe0','#2f8cff');
-    trazo(1,arcos.mana,4,'rgba(190,235,255,.9)');
-    // Punta luminosa en el extremo de cada arco.
-    for(const [lado,frac,color] of[[-1,arcos.vida,'#ffd9d2'],[1,arcos.mana,'#dff4ff']]){
-      if(frac<=0.001)continue;
-      const a=lado<0?Math.PI/2+Math.PI*frac:Math.PI/2-Math.PI*frac;
-      ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=12;
-      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,4.5,0,6.283);ctx.fill();ctx.shadowBlur=0;
-    }
-    // Números exactos bajo cada arco, con pastilla oscura.
-    ctx.font='800 15px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
-    const pastilla=(x,texto,color)=>{
-      const ancho=ctx.measureText(texto).width+16;
-      ctx.fillStyle='rgba(5,3,2,.78)';ctx.strokeStyle=color;ctx.lineWidth=1.4;
-      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-ancho/2,pos.y+12,ancho,21,10);else ctx.rect(x-ancho/2,pos.y+12,ancho,21);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=4;
-      ctx.fillText(texto,x,pos.y+23);ctx.shadowBlur=0;
-    };
-    pastilla(cx-rx+6,Math.ceil(Math.max(0,jugador.vida))+'/'+jugador.vidaMax,'#c9151d');
-    pastilla(cx+rx-6,Math.floor(Math.max(0,jugador.mana))+'/'+jugador.manaMax,'#1d6fe0');
-    ctx.restore();
-  }
   function dibujar(){
     ctx.setTransform(escalaX,0,0,escalaY,0,0);
     ctx.save();
@@ -2424,7 +2379,6 @@
     oscuridad.addColorStop(0,'rgba(0,0,0,0)');oscuridad.addColorStop(.62,'rgba(0,0,0,.18)');oscuridad.addColorStop(1,'rgba(0,0,0,.78)');
     ctx.fillStyle=oscuridad;ctx.fillRect(0,0,W,H);
     if(destello>0){ctx.fillStyle='rgba(255,170,80,'+(destello*.55)+')';ctx.fillRect(0,0,W,H);}
-    dibujarArcosHeroe();
     if(pausado&&jugando){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8c87e';ctx.font='800 46px Georgia';ctx.textAlign='center';ctx.fillText('PAUSA',W/2,H/2);}
     ctx.restore();
     if(jugando)dibujarMinimapa();
