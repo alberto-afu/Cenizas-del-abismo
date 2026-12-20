@@ -145,6 +145,71 @@
   }
   @media (hover:hover) and (pointer:fine){#controles{opacity:.38}#controles:hover{opacity:1}}
 
+
+  /* --- Maquetación móvil: controles y tienda sin solapes (2026-12-20) --- */
+  #escena{--barra-h:max(74px,19cqh);--btn-tactil:clamp(50px,11.5cqh,72px);--gap-tactil:clamp(6px,1.5cqh,10px)}
+  #barra{height:var(--barra-h);min-height:0}
+  #controles{bottom:calc(var(--barra-h) + 8px)}
+  .acciones{grid-template-columns:repeat(2,var(--btn-tactil));gap:var(--gap-tactil)}
+  .acciones button{width:var(--btn-tactil);height:var(--btn-tactil);white-space:nowrap;overflow:hidden}
+  .acciones #atacar{height:calc(var(--btn-tactil)*2 + var(--gap-tactil));font-size:clamp(10px,2.4cqh,16px)}
+  .acciones #extra{grid-column:span 2;width:100%;height:max(34px,calc(var(--btn-tactil)*.66));font-size:clamp(10px,2.2cqh,14px)}
+  #subida-nivel,#eleccion-extra{z-index:14}
+  #subida-nivel .tarjeta,#eleccion-extra .tarjeta{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+  .habilidad small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @container (max-height:400px){
+    #escena{--barra-h:64px;--btn-tactil:clamp(42px,14.5cqh,54px);--gap-tactil:6px}
+    #controles{bottom:calc(var(--barra-h) + 6px);left:1.6cqw;right:1.6cqw}
+    #palanca{width:clamp(72px,26cqh,94px);height:clamp(72px,26cqh,94px)}
+    .acciones button{font-size:10px;padding:2px}
+    .acciones #atacar{font-size:11px}
+    .acciones #extra{height:32px;font-size:11px}
+    #marcador{top:1.4cqh;font-size:11px;padding:5px 8px}
+    #mision{top:1.4cqh;padding:5px 8px}
+    #barra{padding:0 1.4cqw 6px}
+    .orbe{width:16cqh;height:16cqh;min-width:50px;min-height:50px}
+    #habilidades{gap:4px}
+    .habilidad{width:44px;height:44px;min-width:44px;min-height:44px;font-size:12px;padding:2px}
+    .habilidad small{font-size:8.5px;margin-top:1px}
+    #subida-nivel,#eleccion-extra{padding:6px}
+    #subida-nivel .tarjeta,#eleccion-extra .tarjeta{width:min(680px,97cqw);max-height:97cqh;padding:8px 12px}
+    #subida-nivel h1,#eleccion-extra h1{font-size:clamp(20px,7cqh,30px);margin:2px 0 4px}
+    #subida-nivel h2,#eleccion-extra h2{font-size:12px}
+    #tienda-texto,#extra-texto{font-size:11px;line-height:1.3;margin:4px 0}
+    #opciones-habilidad{gap:6px;margin-top:6px}
+    .carta-habilidad{padding:7px 5px!important}
+    .carta-habilidad .icono{font-size:20px}
+    .carta-habilidad .nombre-hab{font-size:12px;margin:3px 0}
+    .carta-habilidad .desc-hab{font-size:10.5px;line-height:1.25}
+    .carta-habilidad .precio-hab{font-size:14px;margin-top:5px}
+    .carta-habilidad .rareza{font-size:9px}
+    #tienda-acciones{margin-top:8px;gap:8px}
+    #tienda-acciones button{font-size:13px;padding:8px 14px}
+  }
+  @media (orientation:portrait){
+    #escena{overflow:visible;--btn-tactil:clamp(48px,8.5dvh,66px);--gap-tactil:8px}
+    #escena canvas{border-radius:8px}
+    #controles{top:calc(100% + 16px);bottom:auto;left:2cqw;right:2cqw}
+    #palanca{width:clamp(88px,16dvh,126px);height:clamp(88px,16dvh,126px)}
+    .acciones button{font-size:11px}
+    .acciones #atacar{font-size:13px}
+    .acciones #extra{height:38px;font-size:12px}
+    #mision{top:46px;max-width:44cqw}
+    #mision span{display:none}
+    #marcador{top:8px}
+    #subida-nivel,#eleccion-extra{left:50%;top:50%;right:auto;bottom:auto;width:100dvw;height:100dvh;transform:translate(-50%,-50%);padding:14px;z-index:20}
+    #subida-nivel .tarjeta,#eleccion-extra .tarjeta{width:min(680px,96dvw);max-height:94dvh;padding:16px}
+    #subida-nivel h1,#eleccion-extra h1{font-size:clamp(24px,6dvw,38px)}
+    #tienda-texto,#extra-texto{font-size:13px}
+    .carta-habilidad .desc-hab{font-size:12px}
+  }
+  @media (orientation:portrait) and (max-width:560px){
+    #opciones-habilidad{grid-template-columns:1fr}
+    .carta-habilidad{padding:10px!important}
+    .carta-habilidad .icono{font-size:24px}
+    #opciones-extra{grid-template-columns:1fr}
+  }
+
   #marca-agua{position:fixed;right:10px;bottom:8px;z-index:9999;pointer-events:none;
     font:600 12px/1.3 Georgia,serif;letter-spacing:.08em;color:rgba(232,197,116,.55);
     text-shadow:0 1px 3px rgba(0,0,0,.9);text-align:right;user-select:none}
@@ -192,7 +257,7 @@
         <button class="habilidad" id="hab-esquiva" type="button">💨<small>Esquiva</small><i class="recarga"></i></button>
         <button class="habilidad" id="hab-especial" type="button">🌑<small>Eclipse</small><i class="recarga"></i></button>
         <button class="habilidad" id="hab-extra" type="button"><span id="icono-extra">🔒</span><small>Extra Nv 5</small><i class="recarga"></i><span class="cantidad" id="coste-extra"></span></button>
-        <button class="habilidad" id="hab-frasco" type="button">🧪<small>Frasco Q</small><span class="cantidad" id="cantidad-frascos">3</span></button>
+        <button class="habilidad" id="hab-frasco" type="button">🧪<small>Frasco</small><span class="cantidad" id="cantidad-frascos">3</span></button>
       </div>
       <div id="orbe-mana" class="orbe" title="Maná"><span id="texto-mana">100</span></div>
     </div>
@@ -984,7 +1049,7 @@
   function aplicarEtiquetasExtra(){
     const a=jugador.ataqueExtra;
     $('icono-extra').textContent=a?a.icono:'🔒';
-    document.querySelector('#hab-extra small').textContent=a?a.nombre:'Extra Nv 5';
+    document.querySelector('#hab-extra small').textContent=a?a.corto.charAt(0)+a.corto.slice(1).toLowerCase():'Extra Nv 5';
     $('coste-extra').textContent=a?a.mana+'💧':'';
     $('extra').textContent=a?a.icono+' '+a.corto:'🔒 EXTRA Nv 5';
     pintarSubmenuExtra();
@@ -2376,8 +2441,8 @@
   function aplicarEtiquetasPersonaje(){
     const c=personajeSeleccionado;
     $('atacar').textContent=c.armaCorta;$('especial').textContent=c.especialCorta;
-    document.querySelector('#hab-arma small').textContent=c.arma;
-    document.querySelector('#hab-especial small').textContent=c.especial;
+    document.querySelector('#hab-arma small').textContent=c.armaCorta.charAt(0)+c.armaCorta.slice(1).toLowerCase();
+    document.querySelector('#hab-especial small').textContent=c.especialCorta.charAt(0)+c.especialCorta.slice(1).toLowerCase();
     document.querySelector('#palanca').setAttribute('aria-label','Mover a '+c.nombre);
     aplicarEtiquetasExtra();
     botonEmpezar.textContent=terminado?'Volver a descender con '+c.nombre:'Descender con '+c.nombre;
