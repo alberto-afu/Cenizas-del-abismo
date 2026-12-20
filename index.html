@@ -13,11 +13,12 @@
   :fullscreen #envoltura{padding:0;background:#000}
   :fullscreen #escena{width:min(100dvw,calc(100dvh*16/9));border:0;border-radius:0;box-shadow:none}
   canvas{display:block;width:100%;height:100%}
-  header{position:absolute;z-index:12;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
-  #menu-ajustes{display:flex;flex-direction:column;gap:6px;padding:10px;background:linear-gradient(165deg,#241809f2,#070403f2);border:2px solid #8a6a35;border-radius:8px;box-shadow:0 10px 30px #000}
+  header{position:absolute;z-index:12;max-height:calc(100cqh - 10px);top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+  header.oculto{display:none}
+  #menu-ajustes{display:flex;flex-direction:column;gap:6px;padding:10px;max-height:calc(100cqh - 66px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;background:linear-gradient(165deg,#241809f2,#070403f2);border:2px solid #8a6a35;border-radius:8px;box-shadow:0 10px 30px #000}
   #menu-ajustes.oculto{display:none}
   #ajustes{width:44px;height:44px;padding:0;border-radius:50%;font-size:21px;line-height:1;display:grid;place-items:center}
-  #menu-ajustes button{min-width:210px;text-align:left}
+  #menu-ajustes button{min-width:min(210px,74cqw);text-align:left;flex:0 0 auto}
   button{font-family:Georgia,'Times New Roman',serif;border:1px solid #8a6a3b;background:linear-gradient(#3a2a18,#171008);color:#f0dfb8;border-radius:4px;padding:7px 11px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px #000,inset 0 1px #c9a35f55,0 3px 10px #000}
   button:active{transform:translateY(1px)}
   #mision{position:absolute;z-index:4;top:2cqh;left:1.6cqw;max-width:31cqw;padding:8px 11px;background:linear-gradient(135deg,#100b07dd,#241407cc);border:1px solid #77572e;box-shadow:inset 0 0 18px #000,0 5px 18px #0009;pointer-events:none}
@@ -195,6 +196,10 @@
     .acciones button{font-size:11px}
     .acciones #atacar{font-size:13px}
     .acciones #extra{height:38px;font-size:12px}
+    header{top:6px;gap:4px}
+    #ajustes{width:38px;height:38px;font-size:18px}
+    #menu-ajustes{gap:4px;padding:8px;max-height:calc(100cqh - 52px)}
+    #menu-ajustes button{padding:6px 9px;font-size:13px;min-width:min(196px,76cqw)}
     #mision{top:46px;max-width:44cqw}
     #mision span{display:none}
     #marcador{top:8px;min-width:140px;font-size:11px;padding:5px 8px}
@@ -222,7 +227,7 @@
   <section id="escena" aria-label="CENIZA DEL ABISMO">
     <canvas id="lienzo" width="960" height="540"></canvas>
 
-    <header>
+    <header id="cabecera-ajustes" class="oculto">
       <button id="ajustes" type="button" aria-expanded="false" aria-label="Ajustes" title="Ajustes">⚙️</button>
       <nav id="menu-ajustes" class="oculto" aria-label="Ajustes">
         <button id="tienda" type="button">🔥 Tratar con el mercader</button>
@@ -325,7 +330,7 @@
   const $=id=>document.getElementById(id);
   const mensajeEl=$('mensaje'),botonEmpezar=$('empezar'),botonPausa=$('pausa'),botonSonido=$('sonido'),botonMusica=$('musica'),botonPantalla=$('pantalla-completa');
   let escalaX=1,escalaY=1;
-  let jugando=false,pausado=false,terminado=false,ultimo=performance.now(),tiempo=0;
+  let jugando=false,pausado=false,ajustesAbiertos=false,terminado=false,ultimo=performance.now(),tiempo=0;
   let oleada=1,porSalir=0,totalOleada=0,modificadorOleada=null,temporizadorSalida=0,esperaOleada=0,esperaJefe=0,fase='oleada',muertes=0,almas=0,puntos=0;
   let record=Number(localStorage.getItem('ceniza-abismo-record')||0),puntuacionGuardada=false,ultimaFilaGuardada=-1;
   let sonido=true,audio=null,sacudida=0,destello=0,golpeCongelado=0;
@@ -503,7 +508,7 @@
   const midiAFrecuencia=m=>440*Math.pow(2,(m-69)/12);
   function volumenMusica(){
     if(!MUS.maestro||!audio)return;
-    const destino=(sonido&&musica)?(pausado?.16:jugando?.52:.36):0;
+    const destino=(sonido&&musica)?((pausado||ajustesAbiertos)?.16:jugando?.52:.36):0;
     MUS.maestro.gain.setTargetAtTime(destino,audio.currentTime,.45);
   }
   function ondaPulso(ac,ciclo){
@@ -649,8 +654,8 @@
     volumenMusica();
     if(!sonido||!musica){MUS.proximo=Math.max(MUS.proximo,audio.currentTime+.05);return;}
     while(MUS.proximo<audio.currentTime+.2){
-      const hayJefe=jugando&&!pausado&&enemigos.some(e=>e.jefe&&!e.muerto);
-      const estado=pausado?'pausa':hayJefe?'jefe':(jugando&&esperaJefe>0)?'prejefe':jugando?'oleada':'menu';
+      const hayJefe=jugando&&!pausado&&!ajustesAbiertos&&enemigos.some(e=>e.jefe&&!e.muerto);
+      const estado=(pausado||ajustesAbiertos)?'pausa':hayJefe?'jefe':(jugando&&esperaJefe>0)?'prejefe':jugando?'oleada':'menu';
       const tempoObjetivo=estado==='jefe'?140:estado==='oleada'?118:estado==='prejefe'?84:92;
       // Transición suave de tempo sin reiniciar el bucle ni el paso actual.
       MUS.tempo+=(tempoObjetivo-MUS.tempo)*.045;
@@ -771,7 +776,7 @@
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
   }
   function empezar(){
-    reiniciar();jugando=true;pausado=false;terminado=false;mensajeEl.classList.add('oculto');
+    reiniciar();jugando=true;pausado=false;terminado=false;mensajeEl.classList.add('oculto');actualizarBotonAjustes();
     botonPausa.textContent='⏸️ Detener el descenso';iniciarMusica();tono(110,.25,'triangle',.07);setTimeout(()=>tono(165,.3,'triangle',.05),120);
   }
   function leerClasificacion(){
@@ -794,7 +799,7 @@
     $('datos-partida').innerHTML='<span>Vaso <b>'+personajeSeleccionado.nombre+'</b></span><span>Oleada <b>'+oleada+'</b></span><span>Nivel <b>'+jugador.nivel+'</b></span><span>Caídas <b>'+muertes+'</b></span><span>Almas <b>'+almas+'</b></span><span>Puntos <b>'+puntos+'</b></span><span>Récord <b>'+record+'</b></span>';
     $('nombre-jugador').value=localStorage.getItem('ceniza-nombre')||'';
     $('guardar-record').style.display=puntuacionGuardada?'none':'flex';
-    pintarClasificacion();
+    pintarClasificacion();actualizarBotonAjustes();
     $('fin-partida').classList.remove('oculto');
   }
   function terminar(){
@@ -1230,7 +1235,7 @@
     p.direccion=Math.cos(p.anguloPantalla)>=0?1:-1;
   }
   function atacar(p=jugador){
-    if(!jugando||pausado||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaAtaque>0)return;
+    if(!jugando||pausado||ajustesAbiertos||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaAtaque>0)return;
     if(p.personaje==='vesper'){
       // Autoapuntado suave de Vesper: enemigo dentro de un cono amplio de ±46° (92° total)
       // y algo más allá del alcance del golpe; puntuación por ángulo y distancia.
@@ -1324,7 +1329,7 @@
     enemigos=enemigos.filter(e=>!e.muerto);actualizarHud();
   }
   function esquivar(p=jugador){
-    if(!jugando||pausado||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaEsquiva>0)return;
+    if(!jugando||pausado||ajustesAbiertos||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaEsquiva>0)return;
     p.esquiva=.28;p.recargaEsquiva=1.05*p.recargaEsquivaMult;p.invulnerable=Math.max(p.invulnerable,.38);
     const entrada=entradaLocal();let dx,dy;
     if(entrada.ix||entrada.iy){
@@ -1338,7 +1343,7 @@
     tono(320,.12,'triangle',.04);actualizarHud();
   }
   function lanzarEspecial(punto,p=jugador){
-    if(!jugando||pausado||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaEspecial>0)return;
+    if(!jugando||pausado||ajustesAbiertos||eligiendoHabilidad||eligiendoExtra||p.muerto||p.recargaEspecial>0)return;
     if(p.mana<p.costeEspecial){textos.push({x:p.x,y:p.y-80,texto:'Te falta maná',color:'#62a8ff',vida:1,tam:20});return;}
     let objetivoM=punto;
     if(!objetivoM){
@@ -1396,7 +1401,7 @@
     for(let i=0;i<46;i++){const a=Math.random()*6.28;particulas.push({x:x+Math.cos(a)*aleatorio(0,radio*.7),y:y+Math.sin(a)*aleatorio(0,radio*.7),vx:Math.cos(a)*aleatorio(60,260),vy:Math.sin(a)*aleatorio(60,260)-70,vida:aleatorio(.3,.9),vidaMax:.9,tam:aleatorio(2,7),color:i%3?color:'#fff2cf'});}
   }
   function lanzarExtra(p=jugador){
-    if(!jugando||pausado||eligiendoHabilidad||eligiendoExtra||p.muerto)return;
+    if(!jugando||pausado||ajustesAbiertos||eligiendoHabilidad||eligiendoExtra||p.muerto)return;
     const a=p.ataqueExtra;
     if(!a){textos.push({x:p.x,y:p.y-85,texto:'Tu ataque extra despertará en el nivel 5',color:'#cbbd9a',vida:1.3,tam:19});return;}
     if(p.recargaExtra>0)return;
@@ -1629,7 +1634,7 @@
     }
   }
   function usarFrasco(p=jugador){
-    if(!jugando||pausado||p.muerto||(!p.frascosInfinitos&&p.frascos<=0)||p.vida>=p.vidaMax)return;
+    if(!jugando||pausado||ajustesAbiertos||p.muerto||(!p.frascosInfinitos&&p.frascos<=0)||p.vida>=p.vidaMax)return;
     if(!p.frascosInfinitos)p.frascos--;const cura=p.frascosInfinitos?130:65;p.vida=Math.min(p.vidaMax,p.vida+cura);
     textos.push({x:p.x,y:p.y-80,texto:'+'+cura+' de vida',color:'#ff8a8a',vida:1.1,tam:20});tono(520,.15,'sine',.05);actualizarHud();
   }
@@ -1703,7 +1708,7 @@
     for(const p of brasas){p.y+=p.v*dt;p.x+=Math.sin(tiempo+p.giro)*12*dt;p.giro+=dt;if(p.y>H+10){p.y=-10;p.x=Math.random()*W;}}
     if(!jugando)return;
     tiempo+=dt;sacudida=Math.max(0,sacudida-dt*22);destello=Math.max(0,destello-dt*2.4);
-    if(pausado||eligiendoHabilidad||eligiendoExtra)return;
+    if(pausado||ajustesAbiertos||eligiendoHabilidad||eligiendoExtra)return;
     for(const p of jugadores)if(p.activo){
       p.recargaAtaque=Math.max(0,p.recargaAtaque-dt);
       p.recargaEsquiva=Math.max(0,p.recargaEsquiva-dt);
@@ -2471,9 +2476,15 @@
   }
   crearSelectorPersonajes();aplicarEtiquetasPersonaje();
   botonEmpezar.addEventListener('click',empezar);
-  const menuAjustes=$('menu-ajustes'),botonAjustes=$('ajustes');
-  function cerrarAjustes(){menuAjustes.classList.add('oculto');botonAjustes.setAttribute('aria-expanded','false');}
-  botonAjustes.addEventListener('click',e=>{e.stopPropagation();const abrir=menuAjustes.classList.contains('oculto');menuAjustes.classList.toggle('oculto',!abrir);botonAjustes.setAttribute('aria-expanded',String(abrir));});
+  const menuAjustes=$('menu-ajustes'),botonAjustes=$('ajustes'),cabeceraAjustes=$('cabecera-ajustes');
+  // Con el menú abierto el juego se congela (ajustesAbiertos) sin tocar la pausa
+  // manual: al cerrarlo se reanuda tal como estaba, pausado o no.
+  function cerrarAjustes(){ajustesAbiertos=false;menuAjustes.classList.add('oculto');botonAjustes.setAttribute('aria-expanded','false');}
+  function abrirAjustes(){ajustesAbiertos=true;menuAjustes.classList.remove('oculto');botonAjustes.setAttribute('aria-expanded','true');}
+  // El ⚙️ solo aparece en partida: fuera (inicio, selector, muerte, clasificación) estorba.
+  function actualizarBotonAjustes(){cabeceraAjustes.classList.toggle('oculto',!jugando);if(!jugando)cerrarAjustes();}
+  botonAjustes.addEventListener('click',e=>{e.stopPropagation();if(menuAjustes.classList.contains('oculto'))abrirAjustes();else cerrarAjustes();});
+  actualizarBotonAjustes();
   menuAjustes.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='sonido'&&b.id!=='musica'&&b.id!=='ataque-extra-menu'&&!b.closest('#submenu-extra'))cerrarAjustes();});
   $('ataque-extra-menu').addEventListener('click',()=>{
     const sub=$('submenu-extra');pintarSubmenuExtra();sub.classList.toggle('oculto');
@@ -2525,7 +2536,8 @@
     if(tecla==='q')accionLocal('frasco');
     if(tecla==='t')abrirTienda();
     if(tecla==='f')alternarPantallaCompleta();
-    if(tecla==='p'||tecla==='escape')alternarPausa();
+    if(tecla==='escape'&&ajustesAbiertos)cerrarAjustes();
+    else if(tecla==='p'||tecla==='escape')alternarPausa();
     if(eligiendoExtra&&['1','2'].includes(tecla)){
       const cartasExtra=$('opciones-extra').querySelectorAll('.carta-extra');
       if(cartasExtra[Number(tecla)-1])cartasExtra[Number(tecla)-1].click();
@@ -2557,7 +2569,7 @@
   }
   lienzo.addEventListener('contextmenu',e=>e.preventDefault());
   lienzo.addEventListener('pointerdown',e=>{
-    if(!jugando||pausado)return;
+    if(!jugando||pausado||ajustesAbiertos)return;
     lienzo.setPointerCapture(e.pointerId);
     if(e.button===2){const s=puntoLogico(e);accionLocal('especial',pantallaAMundo(s.x,s.y));return;}
     punteroActivo=true;elegirDestino(e);
