@@ -2,7 +2,7 @@
 
 > El fuego se apagó hace siglos. Solo quedan ceniza, ruinas y los que se niegan a caer. Desciende, muere, aprende… y vuelve a descender.
 
-ARPG isométrico oscuro para un jugador, con mundo, personajes e historia originales creados por Alberto y Muse. Jugable en el navegador: https://alberto-afu.github.io/Soldado-descenso-al-abismo-/
+ARPG isométrico oscuro para un jugador, con mundo, personajes e historia originales creados por Alberto y Muse. Jugable en el navegador: https://alberto-afu.github.io/Cenizas-del-abismo/
 
 ## Personajes
 
