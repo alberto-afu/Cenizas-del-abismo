@@ -30,20 +30,14 @@
   #jefe-mecanica{color:#cbbd9a;font-size:clamp(9px,2cqh,13px);margin:1px 0 5px}
   #jefe-barra{height:12px;background:#160604;border:1px solid #6d4e27;overflow:hidden}
   #jefe-relleno{height:100%;width:100%;background:linear-gradient(90deg,#6d0606,#d51d1d,#ff7a2f);transition:width .15s}
-  #barra{position:absolute;z-index:6;left:0;right:0;bottom:0;height:19cqh;min-height:74px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 2.2cqw 1.4cqh;background:linear-gradient(transparent,#090503 28%,#1b1008);border-top:1px solid #6d4e27;box-shadow:0 -12px 35px #000b;pointer-events:none}
+  #barra{position:absolute;z-index:6;left:0;right:0;bottom:0;height:19cqh;min-height:74px;display:flex;align-items:flex-end;justify-content:center;padding:0 2.2cqw 1.4cqh;background:linear-gradient(transparent,#090503 28%,#1b1008);border-top:1px solid #6d4e27;box-shadow:0 -12px 35px #000b;pointer-events:none}
   #barra:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 54px,#0007 55px 57px),linear-gradient(#ffffff08,transparent 35%);pointer-events:none}
-  .orbe{--nivel:100%;position:relative;z-index:1;width:15.5cqh;height:15.5cqh;min-width:62px;min-height:62px;border-radius:50%;border:3px solid #6f532d;outline:2px solid #130c06;background:radial-gradient(circle at 35% 25%,#ffffff55,transparent 22%),#160b08;overflow:hidden;box-shadow:inset 0 0 25px #000,0 0 22px #000}
-  .orbe:before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--nivel);transition:height .18s}
-  .orbe:after{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle at 32% 22%,#fff9,transparent 24%);mix-blend-mode:screen}
-  #orbe-vida:before{background:radial-gradient(circle at 40% 20%,#ff9a8a,#c9151d 45%,#570006 78%)}
-  #orbe-mana:before{background:radial-gradient(circle at 40% 20%,#9ee7ff,#1557c9 48%,#06144f 80%)}
-  .orbe span{position:absolute;z-index:2;inset:0;display:grid;place-items:center;color:#fff;text-shadow:0 2px 5px #000;font-weight:800;font-size:clamp(11px,2.7cqh,18px)}
-  #habilidades{position:relative;z-index:1;display:flex;align-items:flex-end;gap:clamp(5px,1cqw,10px);pointer-events:auto}
-  .habilidad{position:relative;width:11.5cqh;height:11.5cqh;min-width:48px;min-height:48px;padding:3px;border-radius:3px;background:linear-gradient(145deg,#332211,#0d0804);overflow:hidden;font-size:clamp(9px,2cqh,13px);line-height:1.05}
-  .habilidad small{display:block;color:#c9a35f;font-size:.78em;margin-top:2px}
+  #habilidades{position:relative;z-index:1;display:flex;align-items:flex-end;gap:clamp(6px,1.2cqw,14px);pointer-events:auto;width:min(940px,100%)}
+  .habilidad{position:relative;flex:1 1 0;min-width:0;height:13.5cqh;min-height:56px;padding:4px 2px;border-radius:3px;background:linear-gradient(145deg,#332211,#0d0804);overflow:hidden;font-size:clamp(13px,3.2cqh,20px);line-height:1.1;white-space:nowrap}
+  .habilidad small{display:block;color:#e3c98d;font-size:clamp(10px,2.2cqh,14px);font-weight:700;margin-top:3px;white-space:nowrap}
   .habilidad .recarga{position:absolute;left:0;right:0;bottom:0;height:0;background:#000b;pointer-events:none}
   .habilidad .cantidad{position:absolute;right:4px;bottom:3px;color:#fff;text-shadow:0 1px 3px #000}
-  #experiencia{position:absolute;z-index:7;left:18%;right:18%;bottom:.45cqh;height:.8cqh;min-height:3px;background:#080604;border:1px solid #5d4524}
+  #experiencia{position:absolute;z-index:7;left:3%;right:3%;bottom:.45cqh;height:.8cqh;min-height:3px;background:#080604;border:1px solid #5d4524}
   #experiencia div{height:100%;width:0;background:linear-gradient(90deg,#8b6a25,#ffe08a);transition:width .2s}
   #controles{position:absolute;z-index:5;left:2cqw;right:2cqw;bottom:20cqh;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
   #palanca{width:clamp(82px,21cqh,126px);height:clamp(82px,21cqh,126px);border:1px solid #c9a35f66;border-radius:50%;background:#09050355;position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 25px #000}
@@ -131,8 +125,7 @@
   }
   @media (max-width:700px){
     header{top:max(5px,env(safe-area-inset-top));gap:4px}header button{padding:5px 7px;font-size:11px}
-    #mision{top:7cqh}.habilidad{min-width:40px;min-height:40px;font-size:9px}
-    .orbe{min-width:52px;min-height:52px}
+    #mision{top:7cqh}.habilidad{min-width:0;min-height:48px;font-size:13px}.habilidad small{font-size:10px}
     #habilidades{gap:4px}
     #barra{padding:0 1.2cqw 1.4cqh}
   }
@@ -156,7 +149,7 @@
   .acciones #extra{grid-column:span 2;width:100%;height:max(34px,calc(var(--btn-tactil)*.66));font-size:clamp(10px,2.2cqh,14px)}
   #subida-nivel,#eleccion-extra{z-index:14}
   #subida-nivel .tarjeta,#eleccion-extra .tarjeta{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
-  .habilidad small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .habilidad small{white-space:nowrap}
   @container (max-height:400px){
     #escena{--barra-h:64px;--btn-tactil:clamp(42px,14.5cqh,54px);--gap-tactil:6px}
     #controles{bottom:calc(var(--barra-h) + 6px);left:1.6cqw;right:1.6cqw}
@@ -167,10 +160,9 @@
     #marcador{top:1.4cqh;font-size:11px;padding:5px 8px}
     #mision{top:1.4cqh;padding:5px 8px}
     #barra{padding:0 1.4cqw 6px}
-    .orbe{width:16cqh;height:16cqh;min-width:50px;min-height:50px}
     #habilidades{gap:4px}
-    .habilidad{width:44px;height:44px;min-width:44px;min-height:44px;font-size:12px;padding:2px}
-    .habilidad small{font-size:8.5px;margin-top:1px}
+    .habilidad{height:52px;min-height:52px;font-size:15px;padding:2px}
+    .habilidad small{font-size:10.5px;margin-top:1px}
     #subida-nivel,#eleccion-extra{padding:6px}
     #subida-nivel .tarjeta,#eleccion-extra .tarjeta{width:min(680px,97cqw);max-height:97cqh;padding:8px 12px}
     #subida-nivel h1,#eleccion-extra h1{font-size:clamp(20px,7cqh,30px);margin:2px 0 4px}
@@ -238,7 +230,7 @@
 
     <div id="mision"><strong id="nombre-zona">Cripta de la Ceniza</strong><span id="texto-mision">Sobrevive a la oleada 1 · después, un jefe</span></div>
     <div id="jefe-salud" class="oculto"><div id="jefe-nombre">Jefe</div><div id="jefe-mecanica"></div><div id="jefe-barra"><div id="jefe-relleno"></div></div></div>
-    <div id="marcador">Nivel <b id="nivel">1</b> · Almas <b id="almas">0</b><br>Oleada <b id="oleada">1</b> · Muertes <b id="muertes">0</b><span id="marcador-iman"></span></div>
+    <div id="marcador">❤️ <b id="texto-vida">140/140</b> · 🔵 <b id="texto-mana">100/100</b><br>Nivel <b id="nivel">1</b> · Almas <b id="almas">0</b><br>Oleada <b id="oleada">1</b> · Muertes <b id="muertes">0</b><span id="marcador-iman"></span></div>
 
     <div id="controles">
       <div id="palanca" aria-label="Mover al personaje"><div id="mando"></div></div>
@@ -251,7 +243,6 @@
     </div>
 
     <div id="barra">
-      <div id="orbe-vida" class="orbe" title="Vida"><span id="texto-vida">140</span></div>
       <div id="habilidades">
         <button class="habilidad" id="hab-arma" type="button">⚔<small>Arma</small><i class="recarga"></i></button>
         <button class="habilidad" id="hab-esquiva" type="button">💨<small>Esquiva</small><i class="recarga"></i></button>
@@ -259,7 +250,6 @@
         <button class="habilidad" id="hab-extra" type="button"><span id="icono-extra">🔒</span><small>Extra Nv 5</small><i class="recarga"></i><span class="cantidad" id="coste-extra"></span></button>
         <button class="habilidad" id="hab-frasco" type="button">🧪<small>Frasco</small><span class="cantidad" id="cantidad-frascos">3</span></button>
       </div>
-      <div id="orbe-mana" class="orbe" title="Maná"><span id="texto-mana">100</span></div>
     </div>
     <div id="experiencia"><div id="experiencia-relleno"></div></div>
 
@@ -329,6 +319,7 @@
   let oleada=1,porSalir=0,totalOleada=0,modificadorOleada=null,temporizadorSalida=0,esperaOleada=0,esperaJefe=0,fase='oleada',muertes=0,almas=0,puntos=0;
   let record=Number(localStorage.getItem('ceniza-abismo-record')||0),puntuacionGuardada=false,ultimaFilaGuardada=-1;
   let sonido=true,audio=null,sacudida=0,destello=0,golpeCongelado=0;
+  const arcos={vida:1,mana:1,vidaAnterior:null,destello:0}; // arcos de vida/maná alrededor del héroe
   let musica=localStorage.getItem('ceniza-musica')!=='no';
   let enemigos=[],proyectiles=[],particulas=[],textos=[],botin=[],impactos=[],brasas=[],peligros=[],anillos=[],efectos=[];
   let proyectilesAliados=[],extrasActivos=[];
@@ -732,10 +723,8 @@
     }
   }
   function actualizarHud(){
-    $('orbe-vida').style.setProperty('--nivel',limitar(jugador.vida/jugador.vidaMax*100,0,100)+'%');
-    $('orbe-mana').style.setProperty('--nivel',limitar(jugador.mana/jugador.manaMax*100,0,100)+'%');
-    $('texto-vida').textContent=Math.ceil(Math.max(0,jugador.vida));
-    $('texto-mana').textContent=Math.floor(jugador.mana);
+    $('texto-vida').textContent=Math.ceil(Math.max(0,jugador.vida))+'/'+jugador.vidaMax;
+    $('texto-mana').textContent=Math.floor(Math.max(0,jugador.mana))+'/'+jugador.manaMax;
     $('nivel').textContent=jugador.nivel;$('almas').textContent=almas;$('oleada').textContent=oleada;$('muertes').textContent=muertes;
     $('cantidad-frascos').textContent=jugador.frascos;
     $('experiencia-relleno').style.width=limitar(jugador.xp/jugador.xpSiguiente*100,0,100)+'%';
@@ -764,7 +753,7 @@
       const base=crearJugador(i);
       Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
-    jugador=jugadores[0];contadorEnemigos=1;
+    jugador=jugadores[0];contadorEnemigos=1;arcos.vida=1;arcos.mana=1;arcos.vidaAnterior=null;arcos.destello=0;
     oleada=1;muertes=0;almas=50;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];proyectilesAliados=[];extrasActivos=[];particulas=[];textos=[];botin=[];impactos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;eligiendoExtra=false;eleccionesExtraPendientes.length=0;puntuacionGuardada=false;ultimaFilaGuardada=-1;$('subida-nivel').classList.add('oculto');$('eleccion-extra').classList.add('oculto');$('fin-partida').classList.add('oculto');
     aplicarEtiquetasExtra();
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
@@ -2193,6 +2182,61 @@
     for(const p of jugadores)if(p.activo){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((p.x-MUNDO/2)*escala,(p.y-MUNDO/2)*escala,4,0,6.283);ctx.fill();}
     ctx.restore();
   }
+  function dibujarArcosHeroe(){
+    if(!jugando||jugador.muerto)return;
+    const fracVida=limitar(jugador.vida/jugador.vidaMax,0,1);
+    const fracMana=limitar(jugador.mana/jugador.manaMax,0,1);
+    if(arcos.vidaAnterior!==null&&jugador.vida<arcos.vidaAnterior-.5)arcos.destello=1;
+    arcos.vidaAnterior=jugador.vida;
+    arcos.destello=Math.max(0,arcos.destello-.035);
+    arcos.vida+=(fracVida-arcos.vida)*.16;
+    arcos.mana+=(fracMana-arcos.mana)*.16;
+    const pos=proyectar(jugador.x,jugador.y);
+    const cx=pos.x,cy=pos.y-58;
+    const baja=fracVida<.3&&fracVida>0;
+    const pulso=baja?(Math.sin(tiempo*9)*.5+.5):0;
+    const rx=64+pulso*3,ry=74+pulso*3;
+    ctx.save();ctx.lineCap='round';
+    const trazo=(lado,frac,grosor,estilo,brillo)=>{
+      if(frac<=0.001)return;
+      ctx.beginPath();ctx.strokeStyle=estilo;ctx.lineWidth=grosor;
+      ctx.shadowColor=brillo||'transparent';ctx.shadowBlur=brillo?16:0;
+      if(lado<0)ctx.ellipse(cx,cy,rx,ry,0,Math.PI/2,Math.PI/2+Math.PI*frac);
+      else ctx.ellipse(cx,cy,rx,ry,0,Math.PI/2,Math.PI/2-Math.PI*frac,true);
+      ctx.stroke();ctx.shadowBlur=0;
+    };
+    // Fondo oscuro semitransparente + borde dorado de cada semicírculo.
+    for(const lado of[-1,1]){
+      trazo(lado,1,17,'rgba(5,3,2,.72)');
+      trazo(lado,1,17,'rgba(138,106,53,.55)');
+      trazo(lado,1,12,'rgba(20,10,8,.88)');
+    }
+    // Relleno proporcional desde abajo hacia arriba.
+    const colorVida=arcos.destello>0?'#ff6a5e':baja?(pulso>.5?'#ff2a2a':'#c9151d'):'#e01b24';
+    trazo(-1,arcos.vida,11+arcos.destello*4+pulso*2,colorVida,'#ff3b1f');
+    trazo(-1,arcos.vida,4,'rgba(255,190,170,.85)');
+    trazo(1,arcos.mana,11,'#1d6fe0','#2f8cff');
+    trazo(1,arcos.mana,4,'rgba(190,235,255,.9)');
+    // Punta luminosa en el extremo de cada arco.
+    for(const [lado,frac,color] of[[-1,arcos.vida,'#ffd9d2'],[1,arcos.mana,'#dff4ff']]){
+      if(frac<=0.001)continue;
+      const a=lado<0?Math.PI/2+Math.PI*frac:Math.PI/2-Math.PI*frac;
+      ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,4.5,0,6.283);ctx.fill();ctx.shadowBlur=0;
+    }
+    // Números exactos bajo cada arco, con pastilla oscura.
+    ctx.font='800 15px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
+    const pastilla=(x,texto,color)=>{
+      const ancho=ctx.measureText(texto).width+16;
+      ctx.fillStyle='rgba(5,3,2,.78)';ctx.strokeStyle=color;ctx.lineWidth=1.4;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-ancho/2,pos.y+12,ancho,21,10);else ctx.rect(x-ancho/2,pos.y+12,ancho,21);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=4;
+      ctx.fillText(texto,x,pos.y+23);ctx.shadowBlur=0;
+    };
+    pastilla(cx-rx+6,Math.ceil(Math.max(0,jugador.vida))+'/'+jugador.vidaMax,'#c9151d');
+    pastilla(cx+rx-6,Math.floor(Math.max(0,jugador.mana))+'/'+jugador.manaMax,'#1d6fe0');
+    ctx.restore();
+  }
   function dibujar(){
     ctx.setTransform(escalaX,0,0,escalaY,0,0);
     ctx.save();
@@ -2380,6 +2424,7 @@
     oscuridad.addColorStop(0,'rgba(0,0,0,0)');oscuridad.addColorStop(.62,'rgba(0,0,0,.18)');oscuridad.addColorStop(1,'rgba(0,0,0,.78)');
     ctx.fillStyle=oscuridad;ctx.fillRect(0,0,W,H);
     if(destello>0){ctx.fillStyle='rgba(255,170,80,'+(destello*.55)+')';ctx.fillRect(0,0,W,H);}
+    dibujarArcosHeroe();
     if(pausado&&jugando){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8c87e';ctx.font='800 46px Georgia';ctx.textAlign='center';ctx.fillText('PAUSA',W/2,H/2);}
     ctx.restore();
     if(jugando)dibujarMinimapa();
