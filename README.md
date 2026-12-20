@@ -29,7 +29,7 @@ El mapa es grande y está limpio: sin columnas ni decoración, solo unas pocas a
 
 Movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado con combos que alternan el lado del arco, anticipación e impacto con peso (hit-stop, vibración sutil y estelas por clase) y esquiva con impulso y estelas. El personaje se ve más pequeño en pantalla para leer mejor la arena.
 
-La banda sonora es procedural y original, generada en el navegador con WebAudio sin archivos externos: drone grave, pads menores lentos, campanas esparsas y viento; contra los jefes se suma percusión grave y tensión. Arranca tras la primera interacción y se controla desde ⚙️ Ajustes con «Música: sí/no» (el ajuste «Sonido» silencia todo). El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas.
+La banda sonora es retro chiptune de 8 bits, procedural y original, generada en el navegador con WebAudio sin archivos externos: tema propio en Re menor con melodía de onda cuadrada, arpegios de pulso, bajo triangular y percusión de ruido; en el menú suena más lenta y simple, en las oleadas a 118 ppm y contra los jefes sube a 138 ppm con bajo motor y doble percusión. Arranca tras la primera interacción y se controla desde ⚙️ Ajustes con «Música retro: sí/no» (el ajuste «Sonido» silencia todo). El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas.
 
 Mundo y personajes originales de Alberto_afu y Muse. Proyecto de aficionado, sin ánimo comercial.
 

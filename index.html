@@ -131,7 +131,7 @@
         <button id="tienda" type="button">🔥 Mercader</button>
         <button id="pausa" type="button">Pausa</button>
         <button id="sonido" type="button">Sonido: sí</button>
-        <button id="musica" type="button">Música: sí</button>
+        <button id="musica" type="button">Música retro: sí</button>
         <button id="pantalla-completa" type="button">Pantalla completa</button>
         <button id="clasificacion" type="button">🏆 Clasificación</button>
         <button id="abandonar" type="button">🚪 Abandonar partida</button>
@@ -360,114 +360,174 @@
       }
     }catch(e){}
   }
-  // ---- Música procedural original: drone grave, pads menores, campanas y viento.
-  // Sin archivos externos. En jefe se suma percusión grave y tensión.
-  const MUS={iniciada:false,maestro:null,eco:null,drone:null,drone2:null,acorde:0,proximo:0,temporizador:null};
-  const ACORDES=[
-    {raiz:73.42,notas:[0,3,7,12]},   // Re menor
-    {raiz:58.27,notas:[0,4,7,12]},   // Si bemol mayor
-    {raiz:49.00,notas:[0,3,7,12]},   // Sol menor
-    {raiz:55.00,notas:[0,4,7,11]}    // La dominante
+  // ---- Música retro chiptune original (8 bits), generada con WebAudio.
+  // Sin archivos externos ni melodías conocidas: tema propio en Re menor,
+  // onda cuadrada/pulso, bajo triangular y percusión de ruido.
+  const MUS={iniciada:false,maestro:null,eco:null,pulso:null,paso:0,proximo:0,temporizador:null,tempo:92};
+  // Progresión de 8 compases: Re menor, Re menor, Si bemol, Si bemol,
+  // Sol menor, Sol menor, La dominante, La dominante.
+  const ACORDES_RETRO=[
+    {raiz:73.42,tonos:[0,3,7,12]},
+    {raiz:73.42,tonos:[0,3,7,12]},
+    {raiz:58.27,tonos:[0,4,7,12]},
+    {raiz:58.27,tonos:[0,4,7,12]},
+    {raiz:49.00,tonos:[0,3,7,12]},
+    {raiz:49.00,tonos:[0,3,7,12]},
+    {raiz:55.00,tonos:[0,4,7,10]},
+    {raiz:55.00,tonos:[0,4,7,10]}
   ];
-  const CAMPANAS=[293.66,349.23,440,523.25,587.33,698.46];
+  // Melodía original por compás (notas MIDI en semicorcheas, 0 = silencio).
+  const MELODIA_RETRO=[
+    [74,0,77,0,81,0,79,77,76,0,74,0,73,0,74,0],
+    [74,0,0,69,0,74,0,77,0,76,0,74,0,0,73,0],
+    [70,0,74,0,77,0,75,74,72,0,70,0,69,0,70,0],
+    [70,0,0,65,0,70,0,74,0,72,0,70,0,0,69,0],
+    [67,0,70,0,74,0,72,70,69,0,67,0,65,0,67,0],
+    [67,0,0,62,0,67,0,70,0,69,0,67,0,0,66,0],
+    [69,0,73,0,76,0,74,73,70,0,69,0,68,0,69,0],
+    [69,0,0,64,0,69,0,73,0,76,0,74,0,73,0,0]
+  ];
+  const midiAFrecuencia=m=>440*Math.pow(2,(m-69)/12);
   function volumenMusica(){
     if(!MUS.maestro||!audio)return;
-    const destino=(sonido&&musica)?(pausado?.22:jugando?.85:.55):0;
-    MUS.maestro.gain.setTargetAtTime(destino,audio.currentTime,.6);
+    const destino=(sonido&&musica)?(pausado?.16:jugando?.52:.36):0;
+    MUS.maestro.gain.setTargetAtTime(destino,audio.currentTime,.45);
+  }
+  function ondaPulso(ac,ciclo){
+    // Onda de pulso tipo consola retro mediante coeficientes de Fourier.
+    const n=24,real=new Float32Array(n+1),imag=new Float32Array(n+1);
+    for(let k=1;k<=n;k++){
+      real[k]=(2/(k*Math.PI))*Math.sin(2*Math.PI*k*ciclo);
+      imag[k]=(2/(k*Math.PI))*(1-Math.cos(2*Math.PI*k*ciclo));
+    }
+    return ac.createPeriodicWave(real,imag,{disableNormalization:false});
   }
   function iniciarMusica(){
     const ac=asegurarAudio();if(!ac)return;
     if(MUS.iniciada){volumenMusica();return;}
     try{
-      MUS.maestro=ac.createGain();MUS.maestro.gain.value=0;MUS.maestro.connect(ac.destination);
-      // Eco suave para las campanas
-      const retardo=ac.createDelay(1);retardo.delayTime.value=.42;
-      const realimentacion=ac.createGain();realimentacion.gain.value=.34;
-      const filtroEco=ac.createBiquadFilter();filtroEco.type='lowpass';filtroEco.frequency.value=1600;
+      // Cadena maestra: bitcrush suave + filtro + compresor anti-picos.
+      MUS.maestro=ac.createGain();MUS.maestro.gain.value=0;
+      const triturador=ac.createWaveShaper(),curva=new Float32Array(512);
+      for(let i=0;i<curva.length;i++){
+        const x=i/(curva.length-1)*2-1;
+        curva[i]=.68*x+.32*(Math.round(x*11)/11);
+      }
+      triturador.curve=curva;triturador.oversample='2x';
+      const filtro=ac.createBiquadFilter();filtro.type='lowpass';filtro.frequency.value=5600;filtro.Q.value=.4;
+      const compresor=ac.createDynamicsCompressor();
+      compresor.threshold.value=-18;compresor.knee.value=18;compresor.ratio.value=5;
+      compresor.attack.value=.004;compresor.release.value=.18;
+      MUS.maestro.connect(triturador).connect(filtro).connect(compresor).connect(ac.destination);
+      // Eco corto tipo chip para la melodía.
+      const retardo=ac.createDelay(1);retardo.delayTime.value=.255;
+      const realimentacion=ac.createGain();realimentacion.gain.value=.18;
+      const filtroEco=ac.createBiquadFilter();filtroEco.type='lowpass';filtroEco.frequency.value=2600;
       retardo.connect(filtroEco).connect(realimentacion).connect(retardo);
-      const salidaEco=ac.createGain();salidaEco.gain.value=.5;
+      const salidaEco=ac.createGain();salidaEco.gain.value=.32;
       retardo.connect(salidaEco).connect(MUS.maestro);MUS.eco=retardo;
-      // Drone grave continuo (fundamental + quinta)
-      const gDrone=ac.createGain();gDrone.gain.value=.05;
-      const fDrone=ac.createBiquadFilter();fDrone.type='lowpass';fDrone.frequency.value=220;
-      MUS.drone=ac.createOscillator();MUS.drone.type='sine';MUS.drone.frequency.value=36.71;
-      MUS.drone2=ac.createOscillator();MUS.drone2.type='triangle';MUS.drone2.frequency.value=55;
-      const gDrone2=ac.createGain();gDrone2.gain.value=.35;
-      MUS.drone.connect(fDrone);MUS.drone2.connect(gDrone2).connect(fDrone);fDrone.connect(gDrone).connect(MUS.maestro);
-      MUS.drone.start();MUS.drone2.start();
-      // Viento: ruido con filtro y vaivén lento
-      const viento=ac.createBufferSource();viento.buffer=ruido(ac);viento.loop=true;
-      const fViento=ac.createBiquadFilter();fViento.type='bandpass';fViento.frequency.value=420;fViento.Q.value=.6;
-      const gViento=ac.createGain();gViento.gain.value=.012;
-      const lfo=ac.createOscillator();lfo.frequency.value=.07;
-      const gLfo=ac.createGain();gLfo.gain.value=.008;
-      lfo.connect(gLfo).connect(gViento.gain);
-      viento.connect(fViento).connect(gViento).connect(MUS.maestro);viento.start();lfo.start();
-      MUS.iniciada=true;MUS.proximo=ac.currentTime+.1;
-      MUS.temporizador=setInterval(programarMusica,240);
+      MUS.pulso=ondaPulso(ac,.25);
+      MUS.iniciada=true;MUS.proximo=ac.currentTime+.08;
+      MUS.temporizador=setInterval(programarMusica,40);
       volumenMusica();
     }catch(e){}
   }
-  function notaPad(frecuencia,inicio,duracion,volumen){
-    const ac=audio,o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
-    o1.type='triangle';o2.type='sine';o1.frequency.value=frecuencia;o2.frequency.value=frecuencia;o2.detune.value=6;
-    f.type='lowpass';f.frequency.value=640;
-    g.gain.setValueAtTime(.0001,inicio);
-    g.gain.exponentialRampToValueAtTime(volumen,inicio+duracion*.32);
-    g.gain.setValueAtTime(volumen,inicio+duracion*.72);
-    g.gain.exponentialRampToValueAtTime(.0001,inicio+duracion);
-    o1.connect(f);o2.connect(f);f.connect(g).connect(MUS.maestro);
-    o1.start(inicio);o2.start(inicio);o1.stop(inicio+duracion+.1);o2.stop(inicio+duracion+.1);
-  }
-  function campana(frecuencia,inicio,volumen){
-    const ac=audio;
-    for(const [mult,vol] of [[1,1],[2.76,.28],[5.4,.07]]){
-      const o=ac.createOscillator(),g=ac.createGain();
-      o.type='sine';o.frequency.value=frecuencia*mult;
-      g.gain.setValueAtTime(volumen*vol,inicio);
-      g.gain.exponentialRampToValueAtTime(.0001,inicio+2.6);
-      o.connect(g);g.connect(MUS.maestro);g.connect(MUS.eco);
-      o.start(inicio);o.stop(inicio+2.7);
-    }
-  }
-  function tamborGrave(inicio,volumen){
+  function notaRetro(frecuencia,inicio,duracion,volumen,tipo,eco){
     const ac=audio,o=ac.createOscillator(),g=ac.createGain();
-    o.type='sine';o.frequency.setValueAtTime(96,inicio);
-    o.frequency.exponentialRampToValueAtTime(38,inicio+.34);
+    if(tipo==='pulso')o.setPeriodicWave(MUS.pulso);else o.type=tipo;
+    o.frequency.setValueAtTime(frecuencia,inicio);
+    // Vibrato retardado, típico de consola retro, en notas con algo de cuerpo.
+    if(duracion>.16){
+      const lfo=ac.createOscillator(),gLfo=ac.createGain();
+      lfo.frequency.value=5.6;gLfo.gain.setValueAtTime(0,inicio);
+      gLfo.gain.linearRampToValueAtTime(frecuencia*.006,inicio+Math.min(.22,duracion));
+      lfo.connect(gLfo).connect(o.frequency);lfo.start(inicio);lfo.stop(inicio+duracion+.05);
+    }
+    g.gain.setValueAtTime(.0001,inicio);
+    g.gain.exponentialRampToValueAtTime(volumen,inicio+.008);
+    g.gain.setValueAtTime(volumen,Math.max(inicio+.01,inicio+duracion-.025));
+    g.gain.exponentialRampToValueAtTime(.0001,inicio+duracion);
+    o.connect(g);g.connect(MUS.maestro);if(eco)g.connect(MUS.eco);
+    o.start(inicio);o.stop(inicio+duracion+.05);
+  }
+  function percusionRetro(inicio,tipo,volumen){
+    const ac=audio;
+    if(tipo==='bombo'){
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';
+      o.frequency.setValueAtTime(150,inicio);
+      o.frequency.exponentialRampToValueAtTime(42,inicio+.11);
+      g.gain.setValueAtTime(volumen,inicio);
+      g.gain.exponentialRampToValueAtTime(.0001,inicio+.14);
+      o.connect(g).connect(MUS.maestro);o.start(inicio);o.stop(inicio+.16);
+      return;
+    }
+    const src=ac.createBufferSource();src.buffer=ruido(ac);src.loop=true;
+    src.playbackRate.value=tipo==='caja'?.9:1.7;
+    const f=ac.createBiquadFilter(),g=ac.createGain();
+    f.type=tipo==='caja'?'bandpass':'highpass';
+    f.frequency.value=tipo==='caja'?1900:7200;f.Q.value=tipo==='caja'?.8:.5;
+    const dur=tipo==='caja'?.11:.045;
     g.gain.setValueAtTime(volumen,inicio);
-    g.gain.exponentialRampToValueAtTime(.0001,inicio+.42);
-    o.connect(g).connect(MUS.maestro);o.start(inicio);o.stop(inicio+.45);
+    g.gain.exponentialRampToValueAtTime(.0001,inicio+dur);
+    src.connect(f).connect(g).connect(MUS.maestro);
+    src.start(inicio);src.stop(inicio+dur+.03);
   }
   function programarMusica(){
     if(!audio||!MUS.iniciada)return;
     volumenMusica();
-    if(!sonido||!musica){MUS.proximo=Math.max(MUS.proximo,audio.currentTime+.2);return;}
-    const pulso=60/52,duracionAcorde=pulso*4; // 52 ppm, acorde cada 4 pulsos
-    while(MUS.proximo<audio.currentTime+1.1){
-      const inicio=MUS.proximo,acorde=ACORDES[MUS.acorde%ACORDES.length];
-      const hayJefe=jugando&&enemigos.some(e=>e.jefe&&!e.muerto);
-      // Drone sigue la raíz del acorde
-      MUS.drone.frequency.setTargetAtTime(acorde.raiz/2,inicio,1.4);
-      MUS.drone2.frequency.setTargetAtTime(acorde.raiz*.75,inicio,1.4);
-      for(const semis of acorde.notas)
-        notaPad(acorde.raiz*2*Math.pow(2,semis/12),inicio,duracionAcorde+1.6,hayJefe?.020:.016);
-      if(hayJefe){
-        // Tensión: segunda menor flotante y tambores graves
-        notaPad(acorde.raiz*4*Math.pow(2,1/12),inicio,duracionAcorde,.006);
-        tamborGrave(inicio,.20);tamborGrave(inicio+pulso*1.5,.13);
-        tamborGrave(inicio+pulso*2,.18);tamborGrave(inicio+pulso*3.5,.11);
+    if(!sonido||!musica){MUS.proximo=Math.max(MUS.proximo,audio.currentTime+.05);return;}
+    while(MUS.proximo<audio.currentTime+.2){
+      const hayJefe=jugando&&!pausado&&enemigos.some(e=>e.jefe&&!e.muerto);
+      const estado=pausado?'pausa':hayJefe?'jefe':jugando?'oleada':'menu';
+      const tempoObjetivo=estado==='jefe'?138:estado==='oleada'?118:92;
+      // Transición suave de tempo sin reiniciar el bucle ni el paso actual.
+      MUS.tempo+=(tempoObjetivo-MUS.tempo)*.045;
+      const semicorchea=60/MUS.tempo/4,inicio=MUS.proximo;
+      const compas=Math.floor(MUS.paso/16)%8,paso=MUS.paso%16;
+      const acorde=ACORDES_RETRO[compas];
+      const enMenu=estado==='menu'||estado==='pausa';
+      // Melodía principal en onda cuadrada; en menú suena más espaciada.
+      const nota=MELODIA_RETRO[compas][paso];
+      if(nota&&(!enMenu||paso%2===0)){
+        const larga=paso%4===0;
+        notaRetro(midiAFrecuencia(nota),inicio,semicorchea*(larga?3.4:1.7),
+          enMenu?.038:.052,'square',true);
       }
-      // Campanas esparsas sobre la escala menor
-      for(let i=0;i<4;i++){
-        if(Math.random()<(hayJefe?.62:.42)){
-          const nota=CAMPANAS[Math.floor(Math.random()*CAMPANAS.length)];
-          campana(nota,inicio+i*pulso+(Math.random()<.3?pulso/2:0),hayJefe?.045:.038);
-        }
+      // Arpegio rápido de pulso con los tonos del acorde.
+      if(estado!=='pausa'&&(estado!=='menu'||paso%2===0)){
+        const orden=[0,1,2,3,2,1,2,3,0,1,2,3,2,1,3,2];
+        let semis=acorde.tonos[orden[paso]]+12;
+        if(estado==='jefe'&&(paso===7||paso===15))semis+=1; // tensión de jefe
+        notaRetro(acorde.raiz*4*Math.pow(2,semis/12),inicio,semicorchea*.92,
+          estado==='jefe'?.026:.019,'pulso',false);
       }
-      MUS.acorde++;MUS.proximo+=duracionAcorde;
+      // Bajo triangular: patrón en corcheas; en jefe, semicorcheas motoras.
+      if(enMenu){
+        if(paso===0||paso===8)
+          notaRetro(acorde.raiz*(paso===0?1:1.5),inicio,semicorchea*6.5,.075,'triangle',false);
+      }else if(estado==='jefe'){
+        const patron=[1,1,2,1,1.5,1,2,1,1,1,2,1,1.5,1.5,2,2];
+        notaRetro(acorde.raiz*patron[paso],inicio,semicorchea*.94,.105,'triangle',false);
+      }else if(paso%2===0){
+        const patron=[1,1,2,1,1.5,1,2,1];
+        notaRetro(acorde.raiz*patron[paso/2],inicio,semicorchea*1.8,.09,'triangle',false);
+      }
+      // Percusión de ruido 8 bits.
+      if(estado==='oleada'||estado==='jefe'){
+        const jefe=estado==='jefe';
+        if(paso===0||paso===8||(jefe&&(paso===4||paso===12||paso===14)))
+          percusionRetro(inicio,'bombo',jefe?.20:.16);
+        if(paso===4||paso===12||(jefe&&paso===15))
+          percusionRetro(inicio,'caja',jefe?.11:.085);
+        if(jefe||paso%4===2)
+          percusionRetro(inicio,'charles',paso%4===2?.038:.022);
+      }else if(estado==='menu'&&paso%4===2){
+        percusionRetro(inicio,'charles',.014);
+      }
+      MUS.paso++;MUS.proximo+=semicorchea;
     }
   }
-
   function actualizarHud(){
     $('orbe-vida').style.setProperty('--nivel',limitar(jugador.vida/jugador.vidaMax*100,0,100)+'%');
     $('orbe-mana').style.setProperty('--nivel',limitar(jugador.mana/jugador.manaMax*100,0,100)+'%');
@@ -1616,13 +1676,13 @@
   $('tienda').addEventListener('click',abrirTienda);
   $('cerrar-tienda').addEventListener('click',cerrarTienda);
   $('renovar-ofertas').addEventListener('click',()=>{if(almas<30){tono(140,.15,'square',.05);return;}almas-=30;pintarTienda();actualizarHud();tono(660,.1,'triangle',.04);});
-  botonMusica.textContent='Música: '+(musica?'sí':'no');
+  botonMusica.textContent='Música retro: '+(musica?'sí':'no');
   botonSonido.addEventListener('click',()=>{
     sonido=!sonido;botonSonido.textContent='Sonido: '+(sonido?'sí':'no');
     if(sonido)iniciarMusica();volumenMusica();
   });
   botonMusica.addEventListener('click',()=>{
-    musica=!musica;botonMusica.textContent='Música: '+(musica?'sí':'no');
+    musica=!musica;botonMusica.textContent='Música retro: '+(musica?'sí':'no');
     localStorage.setItem('ceniza-musica',musica?'sí':'no');
     if(musica)iniciarMusica();volumenMusica();
   });
