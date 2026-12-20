@@ -1,33 +1,35 @@
-# SOLDADO: Descenso al Abismo
+# CENIZA DEL ABISMO
 
-> Desciende a una cripta sin fin como Sephiroth, Génesis o Angeal. Oleadas infinitas y aleatorias, un jefe tras cada oleada, cinco zonas malditas, botín, oro y habilidades únicas carísimas. ¿Hasta qué oleada aguantarás antes de que la cripta te reclame?
+> El fuego se apagó hace siglos. Solo quedan ceniza, ruinas y los que se niegan a caer. Desciende, muere, aprende… y vuelve a descender.
 
-ARPG isométrico oscuro para un jugador, creado por Alberto y Muse y jugable en el navegador: https://alberto-afu.github.io/Soldado-descenso-al-abismo-/
+ARPG isométrico oscuro para un jugador, con mundo, personajes e historia originales creados por Alberto y Muse. Jugable en el navegador: https://alberto-afu.github.io/Soldado-descenso-al-abismo-/
 
 ## Personajes
 
-Los tres usan ilustraciones de personaje completas con alas grandes y detalladas: ala negra en Sephiroth y Génesis, ala blanca en Angeal. Los enemigos también tienen ilustraciones propias y amenazantes: esqueleto con ojos brillantes, demonio cornudo alado, cultista encapuchado y bruto con cadenas; los jefes usan versiones grandes con aura.
+Tres clases originales, con ilustraciones propias y animación por fotogramas al caminar y al atacar:
 
-- **Sephiroth:** equilibrado, corte amplísimo de Masamune con plumas negras y Meteorito.
-- **Génesis:** rápido y mágico, estocada carmesí estrecha que quema y Apocalipsis ígneo de tres impactos.
-- **Angeal:** muy resistente, golpe circular con onda y empuje, y Juicio del honor enorme.
+- **Kael, Caballero de la Ceniza:** armadura oscura rota, capa quemada y yelmo cerrado. Equilibrado, corte amplísimo de espadón y especial Caída del Eclipse.
+- **Vesper, Piromante del Crepúsculo:** túnica carmesí quemada y capucha. Rápida y mágica, estocada ígnea estrecha que quema y Lluvia de Brasas de tres impactos.
+- **Orin, Paladín del Alba Rota:** armadura dorada agrietada, maza y escudo. Muy resistente, golpe circular con onda y empuje, y Juicio del Amanecer enorme.
 
-Las habilidades se compran con oro en la tienda (botón Tienda o tecla T, y también al subir de nivel): 3 ofertas al azar con precio, renovar ofertas por 30 de oro y, de vez en cuando, habilidades ÚNICAS carísimas y de una sola compra —Ala eterna, Corazón de Jenova, Filo del apocalipsis, Meteorito gemelo, Armadura de mako, Sed infinita, Paso fantasma, Pociones eternas y una exclusiva de cada personaje: Supernova, Apocalipsis absoluto y Juramento del honor—.
+Los enemigos tienen ilustraciones propias y amenazantes: esqueleto con ojos brillantes, demonio cornudo alado, cultista encapuchado y bruto con cadenas; los jefes usan versiones grandes con aura.
 
-Cada personaje tiene animación por fotogramas al caminar y al atacar, movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas.
+## El descenso
 
-Las cinco zonas tienen suelos con texturas ilustradas propias (piedra con incrustaciones doradas, huesos y musgo, runas del vacío, hielo agrietado y mármol con plumas negras), emblema central de arena, muros perimetrales con antorchas y más decoración.
+Oleadas infinitas y aleatorias con modificadores, un jefe tras cada oleada (Guardián de la Forja, Reina del Osario, Oráculo Sumergido, Coloso de la Escarcha y Rey Hueco) y descanso junto a la hoguera entre oleadas. Cinco zonas malditas con suelos ilustrados propios: Cripta de la Ceniza, Catacumbas del Olvido, Santuario Sumergido, Abismo Helado y Trono del Rey Hueco.
 
-El mapa es más grande y está limpio: sin columnas, sin esqueletos ni demás decoración, solo unas pocas antorchas sueltas. Salen menos enemigos a la vez, pero aguantan casi el doble de vida.
+Las habilidades se compran con **almas** al mercader de la ceniza (botón Mercader o tecla T, y también al subir de nivel): 3 ofertas al azar con precio, renovar ofertas por 30 almas y, de vez en cuando, habilidades ÚNICAS carísimas y de una sola compra —Velo de ceniza, Corazón de Ceniza, Filo del Rey Hueco, Eclipse gemelo, Armadura de obsidiana, Sed infinita, Paso fantasma, Frasco inagotable y una exclusiva de cada personaje: Eclipse Total, Crepúsculo absoluto y Juramento del alba—. Para curarte, **frascos de brasa**; para recuperar vacío, **frascos de vacío**.
+
+El mapa es grande y está limpio: sin columnas ni decoración, solo unas pocas antorchas sueltas y brasas flotando en la oscuridad. Salen menos enemigos a la vez, pero aguantan casi el doble de vida. Al morir, la pantalla lo deja claro: **HAS CAÍDO**. Tu mejor descenso queda en la clasificación local.
 
 ## Cómo jugar
 
-- **Ordenador:** clic para moverte y atacar, clic derecho o L para el meteorito, WASD o flechas para moverte, Espacio/J para la katana, Mayús/K para esquivar, Q para poción y F para pantalla completa.
-- **Móvil:** palanca izquierda, botones de katana/esquiva/meteorito y toque en el suelo o en un enemigo.
+- **Ordenador:** clic para moverte y atacar, clic derecho o L para el especial, WASD o flechas para moverte, Espacio/J para el arma, Mayús/K para esquivar, Q para el frasco de brasa, T para el mercader y F para pantalla completa.
+- **Móvil:** palanca izquierda, botones de arma/esquiva/especial y toque en el suelo o en un enemigo.
 
-El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas ni recursos copiados: todos los dibujos están hechos con código.
+Movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas. El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas.
 
-Proyecto de aficionado, sin ánimo comercial y sin relación con Square Enix ni Blizzard.
+Mundo y personajes originales de Alberto_afu y Muse. Proyecto de aficionado, sin ánimo comercial.
 
 ---
 
