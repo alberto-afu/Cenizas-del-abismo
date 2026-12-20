@@ -234,7 +234,7 @@
       costeEspecial:45,recargaEspecial:3.2,danioEspecial:95,radioEspecial:205,colorPelo:'#3a3f47',colorCapa:'#14100c',colorAbrigo:'#23262c',colorAcento:'#ff8a3d',
       fondo1:'#2e2620',fondo2:'#0a0705',stats:[3,4,4,3]},
     {clave:'vesper',nombre:'Vesper',titulo:'Piromante del Crepúsculo',arma:'Estoque ígneo',armaCorta:'ESTOQUE',especial:'Lluvia de Brasas',especialCorta:'BRASAS',
-      descripcion:'Túnica carmesí quemada y estoque en llamas. Rápida y mágica: su lluvia de brasas quema todo lo que toca.',vida:120,mana:140,danio:27,velocidad:315,alcance:118,recargaAtaque:.32,
+      descripcion:'Túnica carmesí quemada y estoque en llamas. Rápida y mágica: su lluvia de brasas quema todo lo que toca.',vida:120,mana:140,danio:27,velocidad:315,alcance:126,recargaAtaque:.32,
       costeEspecial:35,recargaEspecial:2.6,danioEspecial:88,radioEspecial:190,colorPelo:'#9a2a24',colorCapa:'#18060a',colorAbrigo:'#7d1020',colorAcento:'#ff6a3d',
       fondo1:'#4a1420',fondo2:'#100408',stats:[2,3,5,5]},
     {clave:'orin',nombre:'Orin',titulo:'Paladín del Alba Rota',arma:'Maza y escudo',armaCorta:'MAZA',especial:'Juicio del Amanecer',especialCorta:'JUICIO',
@@ -253,7 +253,7 @@
       vida:c.vida,vidaMax:c.vida,mana:c.mana,manaMax:c.mana,nivel:1,xp:0,xpSiguiente:80,danio:c.danio,frascos:3,muerto:false,reaparece:0,
       velocidad:c.velocidad,alcance:c.alcance,recargaAtaqueMax:c.recargaAtaque,costeEspecial:c.costeEspecial,recargaEspecialMax:c.recargaEspecial,
       danioEspecial:c.danioEspecial,radioEspecial:c.radioEspecial,combo:0,vx:0,vy:0,roboVida:0,regeneracion:0,armadura:0,recargaEsquivaMult:1,quemaduraMult:1,
-      direccion:1,anguloPantalla:0,anguloMundo:0,ataque:0,ataqueMax:.3,anticipacion:.08,ladoAtaque:1,golpePendiente:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaEspecial:0,invulnerable:0,caminando:0,
+      direccion:1,anguloPantalla:0,anguloMundo:0,objetivoFijado:null,ataque:0,ataqueMax:.3,anticipacion:.08,ladoAtaque:1,golpePendiente:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaEspecial:0,invulnerable:0,caminando:0,
       colorPelo:c.colorPelo,colorCapa:c.colorCapa,colorAbrigo:c.colorAbrigo,colorAcento:c.colorAcento};
   }
   const jugadores=[crearJugador(0)];
@@ -841,8 +841,24 @@
   }
   function atacar(p=jugador){
     if(!jugando||pausado||eligiendoHabilidad||p.muerto||p.recargaAtaque>0)return;
-    const cercano=enemigoMasCercano(p.alcance+55,p);
-    if(cercano)mirarHacia(cercano.x,cercano.y,p);
+    if(p.personaje==='vesper'){
+      // Autoapuntado suave de Vesper: enemigo dentro de un cono amplio de ±46° (92° total)
+      // y algo más allá del alcance del golpe; puntuación por ángulo y distancia.
+      let mejor=null,mejorPuntos=1e9;
+      for(const e of enemigos){
+        if(e.muerto)continue;
+        const d=distancia(p,e);if(d>p.alcance+95)continue;
+        const dif=Math.abs(diferenciaAngulo(Math.atan2(e.y-p.y,e.x-p.x),p.anguloMundo));
+        if(dif>.8&&d>95)continue; // rodeada: si está pegado, vale aunque quede a la espalda
+        const puntos=dif*190+d*.55;
+        if(puntos<mejorPuntos){mejorPuntos=puntos;mejor=e;}
+      }
+      p.objetivoFijado=mejor;
+      if(mejor)mirarHacia(mejor.x,mejor.y,p);
+    }else{
+      const cercano=enemigoMasCercano(p.alcance+55,p);
+      if(cercano)mirarHacia(cercano.x,cercano.y,p);
+    }
     // Fases por clase: anticipación breve, impacto con peso y recuperación.
     const ritmo={kael:{duracion:.34,anticipacion:.09},vesper:{duracion:.26,anticipacion:.05},orin:{duracion:.44,anticipacion:.15}}[p.personaje]||{duracion:.32,anticipacion:.08};
     p.recargaAtaque=p.recargaAtaqueMax;p.ataque=ritmo.duracion;p.ataqueMax=ritmo.duracion;p.anticipacion=ritmo.anticipacion;
@@ -853,8 +869,8 @@
   }
   function resolverGolpe(p){
     // Impulso hacia delante justo en el fotograma de impacto.
-    p.vx+=Math.cos(p.anguloMundo)*(p.personaje==='orin'?150:235);
-    p.vy+=Math.sin(p.anguloMundo)*(p.personaje==='orin'?150:235);
+    p.vx+=Math.cos(p.anguloMundo)*(p.personaje==='orin'?150:p.personaje==='vesper'?305:235);
+    p.vy+=Math.sin(p.anguloMundo)*(p.personaje==='orin'?150:p.personaje==='vesper'?305:235);
     let golpeo=false,danioTotal=0,impactados=0;
     const golpear=(e,mult)=>{
       const danio=p.danio*mult*zonaActual().danio*aleatorio(.85,1.25);
@@ -864,12 +880,27 @@
         particulas.push({x:e.x,y:e.y-18,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,vida:aleatorio(.16,.4),vidaMax:.4,tam:aleatorio(1.6,3.6),color:i%3?p.colorAcento:'#fff2cf'});}
     };
     if(p.personaje==='vesper'){
-      // Estocada ígnea: cono estrecho y largo que quema.
-      efectos.push({tipo:'estocada',x:p.x,y:p.y,angulo:p.anguloMundo,lado:p.ladoAtaque,alcance:p.alcance+35,color:p.colorAcento,vida:.2,vidaMax:.2});
+      // Estocada ígnea certera: re-apunta al objetivo fijado, embestida guiada y cono generoso.
+      const fijado=p.objetivoFijado&&!p.objetivoFijado.muerto?p.objetivoFijado:null;
+      if(fijado&&distancia(p,fijado)<p.alcance+120){
+        mirarHacia(fijado.x,fijado.y,p);
+        const dFijado=distancia(p,fijado),distanciaSegura=Math.max(58,fijado.radio+34);
+        if(dFijado>p.alcance*.72){
+          const avance=Math.min(48,dFijado-distanciaSegura);
+          if(avance>0){p.x=limitar(p.x+Math.cos(p.anguloMundo)*avance,45,MUNDO-45);p.y=limitar(p.y+Math.sin(p.anguloMundo)*avance,45,MUNDO-45);}
+        }
+      }
+      const tercerGolpe=p.combo%3===0; // cada tercer golpe: barrido ígneo más ancho
+      const cono=tercerGolpe?.84:.62,alcanceGolpe=p.alcance+48;
+      efectos.push({tipo:'estocada',x:p.x,y:p.y,angulo:p.anguloMundo,lado:p.ladoAtaque,alcance:alcanceGolpe,ancha:tercerGolpe,color:p.colorAcento,vida:.2,vidaMax:.2});
       for(const e of [...enemigos]){
-        const d=distancia(p,e),ang=Math.atan2(e.y-p.y,e.x-p.x);
-        if(d<p.alcance+35+e.radio&&Math.abs(diferenciaAngulo(ang,p.anguloMundo))<.42){
+        const d=distancia(p,e),ang=Math.atan2(e.y-p.y,e.x-p.x),dif=Math.abs(diferenciaAngulo(ang,p.anguloMundo));
+        if(d<alcanceGolpe+e.radio+14&&dif<cono){
           golpear(e,1);e.quemadura=2.5;e.quemaduraDanio=7*p.quemaduraMult;
+        }else if(d<alcanceGolpe+e.radio+24&&dif<.98){
+          // Roce: no hay daño directo, pero la brasa prende igual.
+          e.quemadura=Math.max(e.quemadura||0,1.6);e.quemaduraDanio=Math.max(e.quemaduraDanio||0,5*p.quemaduraMult);
+          for(let i=0;i<5;i++)particulas.push({x:e.x,y:e.y-16,vx:aleatorio(-60,60),vy:aleatorio(-90,-20),vida:aleatorio(.2,.45),vidaMax:.45,tam:aleatorio(1.8,3.4),color:i%2?'#ff6a3d':'#ffd166'});
         }
       }
       for(let i=0;i<16;i++)particulas.push({x:p.x+Math.cos(p.anguloMundo)*aleatorio(35,p.alcance),y:p.y+Math.sin(p.anguloMundo)*aleatorio(35,p.alcance),vx:aleatorio(-35,35),vy:aleatorio(-85,-15),vida:aleatorio(.25,.6),vidaMax:.6,tam:aleatorio(2,5),color:i%2?'#ff6a3d':'#ffd166'});
@@ -921,8 +952,20 @@
     if(p.mana<p.costeEspecial){textos.push({x:p.x,y:p.y-80,texto:'Sin maná',color:'#62a8ff',vida:1,tam:20});return;}
     let objetivoM=punto;
     if(!objetivoM){
-      const e=enemigoMasCercano(650,p);
-      objetivoM=e?{x:e.x,y:e.y}:{x:p.x+Math.cos(p.anguloMundo)*240,y:p.y+Math.sin(p.anguloMundo)*240};
+      if(p.personaje==='vesper'){
+        // Lluvia de Brasas sin objetivo claro: centro del grupo enemigo más denso cercano.
+        let mejorGrupo=null,mejorCuenta=-1;
+        for(const e of enemigos){
+          if(e.muerto||distancia(p,e)>680)continue;
+          const grupo=enemigos.filter(o=>!o.muerto&&distancia(e,o)<p.radioEspecial*.72);
+          if(grupo.length>mejorCuenta){mejorCuenta=grupo.length;mejorGrupo=grupo;}
+        }
+        if(mejorGrupo&&mejorGrupo.length)objetivoM={x:mejorGrupo.reduce((a,e)=>a+e.x,0)/mejorGrupo.length,y:mejorGrupo.reduce((a,e)=>a+e.y,0)/mejorGrupo.length};
+      }
+      if(!objetivoM){
+        const e=enemigoMasCercano(650,p);
+        objetivoM=e?{x:e.x,y:e.y}:{x:p.x+Math.cos(p.anguloMundo)*240,y:p.y+Math.sin(p.anguloMundo)*240};
+      }
     }
     p.mana-=p.costeEspecial;p.recargaEspecial=p.recargaEspecialMax;mirarHacia(objetivoM.x,objetivoM.y,p);
     p.ataque=Math.max(p.ataque,.34);p.ataqueMax=.34;p.anticipacion=.12;p.ladoAtaque=1;
@@ -990,7 +1033,7 @@
       const wm=Math.hypot(wx,wy);wx/=wm;wy/=wm;
       const vel=p.velocidad*zonaActual().velJugador*fuerza*(p.golpePendiente>0?.32:p.ataque>0?.62:1);
       deseadoX=wx*vel;deseadoY=wy*vel;
-      p.anguloMundo=Math.atan2(wy,wx);p.anguloPantalla=Math.atan2(iy,ix);p.direccion=ix>=0?1:-1;moviendo=true;
+      if(!(p.golpePendiente>0)){p.anguloMundo=Math.atan2(wy,wx);p.anguloPantalla=Math.atan2(iy,ix);p.direccion=ix>=0?1:-1;}moviendo=true;
     }else{
       const objetivoMov=entrada.objetivoId?enemigos.find(e=>e.id===entrada.objetivoId&&!e.muerto):null;
       if(objetivoMov){
@@ -1377,6 +1420,12 @@
       ctx.save();ctx.globalAlpha=.34+Math.sin(tiempo*16)*.12;ctx.strokeStyle=e.colorJefe;ctx.lineWidth=58;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(fin.x,fin.y);ctx.stroke();ctx.restore();
     }
+    if(jugador.personaje==='vesper'&&jugador.objetivoFijado&&!jugador.objetivoFijado.muerto&&distancia(jugador,jugador.objetivoFijado)<280){
+      const eF=jugador.objetivoFijado,pf=proyectar(eF.x,eF.y),pulso=1+Math.sin(tiempo*9)*.18;
+      ctx.save();ctx.translate(pf.x,pf.y-(eF.jefe?128:86));ctx.rotate(Math.PI/4);ctx.scale(pulso,pulso);
+      ctx.fillStyle='#ffb347';ctx.shadowColor='#ff6a3d';ctx.shadowBlur=14;ctx.globalAlpha=.9;ctx.fillRect(-6,-6,12,12);
+      ctx.fillStyle='#fff2cf';ctx.fillRect(-2.5,-2.5,5,5);ctx.restore();
+    }
     for(const b of botin)dibujarBotin(b);
     for(const m of impactos){
       const p=proyectar(m.x,m.y),progreso=1-m.tiempo/.48;
@@ -1411,6 +1460,7 @@
           ctx.lineCap='round';
           ctx.lineWidth=13*(1-progreso)+3;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
           ctx.strokeStyle='#ffd166';ctx.lineWidth=6*(1-progreso)+2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+          if(efecto.ancha){const dxa=-Math.sin(dir)*16,dya=Math.cos(dir)*8;ctx.globalAlpha*=.75;ctx.lineWidth=9*(1-progreso)+2;ctx.beginPath();ctx.moveTo(x0+dxa,y0+dya);ctx.lineTo(x1+dxa,y1+dya);ctx.stroke();ctx.beginPath();ctx.moveTo(x0-dxa,y0-dya);ctx.lineTo(x1-dxa,y1-dya);ctx.stroke();ctx.globalAlpha=Math.max(0,1-progreso);}
           ctx.strokeStyle='#ffffff';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
           ctx.fillStyle='#fff2cf';ctx.beginPath();ctx.arc(x1,y1,4.5*(1-progreso)+1.5,0,6.283);ctx.fill();
         }else{
