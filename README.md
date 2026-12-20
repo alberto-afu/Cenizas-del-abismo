@@ -27,7 +27,9 @@ El mapa es grande y está limpio: sin columnas ni decoración, solo unas pocas a
 - **Ordenador:** clic para moverte y atacar, clic derecho o L para el especial, WASD o flechas para moverte, Espacio/J para el arma, Mayús/K para esquivar, Q para el frasco de brasa, T para el mercader y F para pantalla completa.
 - **Móvil:** palanca izquierda, botones de arma/esquiva/especial y toque en el suelo o en un enemigo.
 
-Movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado y esquiva con impulso y estelas. El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas.
+Movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado con combos que alternan el lado del arco, anticipación e impacto con peso (hit-stop, vibración sutil y estelas por clase) y esquiva con impulso y estelas. El personaje se ve más pequeño en pantalla para leer mejor la arena.
+
+La banda sonora es procedural y original, generada en el navegador con WebAudio sin archivos externos: drone grave, pads menores lentos, campanas esparsas y viento; contra los jefes se suma percusión grave y tensión. Arranca tras la primera interacción y se controla desde ⚙️ Ajustes con «Música: sí/no» (el ajuste «Sonido» silencia todo). El juego se reescala automáticamente según el navegador, mantiene su proporción 16:9 sin deformarse y tiene botón de pantalla completa. Está en un solo archivo, `index.html`, sin librerías externas.
 
 Mundo y personajes originales de Alberto_afu y Muse. Proyecto de aficionado, sin ánimo comercial.
 
