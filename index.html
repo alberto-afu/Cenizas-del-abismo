@@ -170,7 +170,7 @@
         <p id="tienda-texto">Entrega tus almas al mercader. Tienes <span id="tienda-almas">0</span> 🔥. Las <b>únicas</b> son raras, carísimas y solo se pueden comprar una vez.</p>
         <div id="opciones-habilidad"></div>
         <div id="tienda-acciones">
-          <button id="renovar-ofertas" type="button">Renovar ofertas · 30 🔥</button>
+          <button id="renovar-ofertas" type="button">Renovar ofertas · 45 🔥</button>
           <button id="cerrar-tienda" type="button">Seguir sin comprar</button>
         </div>
       </div>
@@ -250,7 +250,7 @@
   function crearJugador(indice){
     const c=personajeSeleccionado;
     return {indice,personaje:c.clave,nombre:c.nombre,activo:true,x:MUNDO/2,y:MUNDO/2,tx:MUNDO/2,ty:MUNDO/2,radio:24,
-      vida:c.vida,vidaMax:c.vida,mana:c.mana,manaMax:c.mana,nivel:1,xp:0,xpSiguiente:80,danio:c.danio,frascos:3,muerto:false,reaparece:0,
+      vida:c.vida,vidaMax:c.vida,mana:c.mana,manaMax:c.mana,nivel:1,xp:0,xpSiguiente:130,danio:c.danio,frascos:3,muerto:false,reaparece:0,
       velocidad:c.velocidad,alcance:c.alcance,recargaAtaqueMax:c.recargaAtaque,costeEspecial:c.costeEspecial,recargaEspecialMax:c.recargaEspecial,
       danioEspecial:c.danioEspecial,radioEspecial:c.radioEspecial,combo:0,vx:0,vy:0,roboVida:0,regeneracion:0,armadura:0,recargaEsquivaMult:1,quemaduraMult:1,
       direccion:1,anguloPantalla:0,anguloMundo:0,objetivoFijado:null,ataque:0,ataqueMax:.3,anticipacion:.08,ladoAtaque:1,golpePendiente:0,recargaAtaque:0,esquiva:0,recargaEsquiva:0,recargaEspecial:0,invulnerable:0,caminando:0,
@@ -360,9 +360,11 @@
       }
     }catch(e){}
   }
-  // ---- Música retro chiptune original (8 bits), generada con WebAudio.
-  // Sin archivos externos ni melodías conocidas: tema propio en Re menor,
-  // onda cuadrada/pulso, bajo triangular y percusión de ruido.
+  // ---- Música retro chiptune épica y oscura, generada con WebAudio.
+  // Sin archivos externos ni melodías conocidas: tema propio en Re menor
+  // armónico, onda cuadrada/pulso, bajo triangular, percusión de ruido y
+  // capas épicas: coro sintético grave, campanas de iglesia, tambores de
+  // guerra y cuerdas graves en ostinato.
   const MUS={iniciada:false,maestro:null,eco:null,pulso:null,paso:0,proximo:0,temporizador:null,tempo:92};
   // Progresión de 8 compases: Re menor, Re menor, Si bemol, Si bemol,
   // Sol menor, Sol menor, La dominante, La dominante.
@@ -473,32 +475,118 @@
     src.connect(f).connect(g).connect(MUS.maestro);
     src.start(inicio);src.stop(inicio+dur+.03);
   }
+  // Coro sintético grave: voces de sierra desafinadas con formante «ah».
+  function coroEpico(frecuencia,inicio,duracion,volumen){
+    const ac=audio;
+    for(const desafine of[-7,0,6]){
+      const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(frecuencia,inicio);o.detune.value=desafine;
+      const lfo=ac.createOscillator(),gLfo=ac.createGain();
+      lfo.frequency.value=4.6;gLfo.gain.setValueAtTime(0,inicio);
+      gLfo.gain.linearRampToValueAtTime(frecuencia*.004,inicio+duracion*.5);
+      lfo.connect(gLfo).connect(o.frequency);lfo.start(inicio);lfo.stop(inicio+duracion+.1);
+      f.type='bandpass';f.frequency.value=760;f.Q.value=.9;
+      const paso=ac.createBiquadFilter();paso.type='lowpass';paso.frequency.value=1900;
+      g.gain.setValueAtTime(.0001,inicio);
+      g.gain.exponentialRampToValueAtTime(volumen,inicio+duracion*.28);
+      g.gain.setValueAtTime(volumen,Math.max(inicio+.05,inicio+duracion*.72));
+      g.gain.exponentialRampToValueAtTime(.0001,inicio+duracion);
+      o.connect(f).connect(paso).connect(g).connect(MUS.maestro);
+      o.start(inicio);o.stop(inicio+duracion+.1);
+    }
+  }
+  // Campana de iglesia grave: parciales inarmónicos con caída larga.
+  function campanaGrave(frecuencia,inicio,volumen){
+    const ac=audio;
+    for(const [mult,nivel,caida] of [[1,1,2.8],[2.02,.55,2.1],[2.74,.38,1.5],[4.07,.2,.9],[5.43,.1,.5]]){
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(frecuencia*mult,inicio);
+      g.gain.setValueAtTime(volumen*nivel,inicio);
+      g.gain.exponentialRampToValueAtTime(.0001,inicio+caida);
+      o.connect(g).connect(MUS.maestro);o.start(inicio);o.stop(inicio+caida+.05);
+    }
+  }
+  // Tambor de guerra / timpani: golpe grave con parche de ruido.
+  function tamborGuerra(inicio,volumen,grave){
+    const ac=audio,o=ac.createOscillator(),g=ac.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(grave?74:98,inicio);
+    o.frequency.exponentialRampToValueAtTime(grave?36:46,inicio+.22);
+    g.gain.setValueAtTime(volumen,inicio);
+    g.gain.exponentialRampToValueAtTime(.0001,inicio+.34);
+    o.connect(g).connect(MUS.maestro);o.start(inicio);o.stop(inicio+.4);
+    const src=ac.createBufferSource();src.buffer=ruido(ac);src.loop=true;src.playbackRate.value=.55;
+    const f=ac.createBiquadFilter(),ng=ac.createGain();
+    f.type='lowpass';f.frequency.value=520;
+    ng.gain.setValueAtTime(volumen*.5,inicio);
+    ng.gain.exponentialRampToValueAtTime(.0001,inicio+.13);
+    src.connect(f).connect(ng).connect(MUS.maestro);src.start(inicio);src.stop(inicio+.16);
+  }
+  // Cuerdas graves en ostinato: sierra filtrada, notas cortas y tensas.
+  function cuerdaGrave(frecuencia,inicio,duracion,volumen){
+    const ac=audio,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(frecuencia,inicio);
+    f.type='lowpass';f.frequency.setValueAtTime(1150,inicio);
+    f.frequency.exponentialRampToValueAtTime(620,inicio+duracion);f.Q.value=1.1;
+    g.gain.setValueAtTime(.0001,inicio);
+    g.gain.exponentialRampToValueAtTime(volumen,inicio+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,inicio+duracion);
+    o.connect(f).connect(g).connect(MUS.maestro);o.start(inicio);o.stop(inicio+duracion+.04);
+  }
   function programarMusica(){
     if(!audio||!MUS.iniciada)return;
     volumenMusica();
     if(!sonido||!musica){MUS.proximo=Math.max(MUS.proximo,audio.currentTime+.05);return;}
     while(MUS.proximo<audio.currentTime+.2){
       const hayJefe=jugando&&!pausado&&enemigos.some(e=>e.jefe&&!e.muerto);
-      const estado=pausado?'pausa':hayJefe?'jefe':jugando?'oleada':'menu';
-      const tempoObjetivo=estado==='jefe'?138:estado==='oleada'?118:92;
+      const estado=pausado?'pausa':hayJefe?'jefe':(jugando&&esperaJefe>0)?'prejefe':jugando?'oleada':'menu';
+      const tempoObjetivo=estado==='jefe'?140:estado==='oleada'?118:estado==='prejefe'?84:92;
       // Transición suave de tempo sin reiniciar el bucle ni el paso actual.
       MUS.tempo+=(tempoObjetivo-MUS.tempo)*.045;
       const semicorchea=60/MUS.tempo/4,inicio=MUS.proximo;
       const compas=Math.floor(MUS.paso/16)%8,paso=MUS.paso%16;
       const acorde=ACORDES_RETRO[compas];
       const enMenu=estado==='menu'||estado==='pausa';
+      // Silencio dramático antes del jefe: solo campana, latido y coro lejano.
+      if(estado==='prejefe'){
+        if(paso===0)campanaGrave(acorde.raiz*2,inicio,.055);
+        if(paso===0||paso===8)tamborGuerra(inicio,.07,true);
+        if(paso===0)for(const tonoC of acorde.tonos.slice(0,3))
+          coroEpico(acorde.raiz*2*Math.pow(2,tonoC/12),inicio,semicorchea*16,.007);
+        MUS.paso++;MUS.proximo+=semicorchea;continue;
+      }
+      // Coro épico al empezar cada compás (en menú, uno de cada dos).
+      if(paso===0&&(estado!=='menu'||compas%2===0)){
+        const volCoro=estado==='jefe'?.024:estado==='oleada'?.015:.009;
+        for(const tonoC of acorde.tonos.slice(0,3))
+          coroEpico(acorde.raiz*2*Math.pow(2,tonoC/12),inicio,semicorchea*16,volCoro);
+        if(estado==='jefe')coroEpico(acorde.raiz*4,inicio,semicorchea*16,.016);
+      }
+      // Campanas de iglesia graves marcando la estructura.
+      if(paso===0&&(compas%4===0||(estado==='jefe'&&compas%2===0)))
+        campanaGrave(acorde.raiz*2,inicio,estado==='jefe'?.06:.042);
+      // Cuerdas graves en ostinato menor durante el combate.
+      if(estado==='oleada'||estado==='jefe'){
+        const patronCuerda=[0,0,12,0,3,0,10,0,0,0,12,0,3,0,7,6];
+        cuerdaGrave(acorde.raiz*2*Math.pow(2,patronCuerda[paso]/12),inicio,semicorchea*.92,
+          estado==='jefe'?.026:.019);
+      }
       // Melodía principal en onda cuadrada; en menú suena más espaciada.
       const nota=MELODIA_RETRO[compas][paso];
       if(nota&&(!enMenu||paso%2===0)){
         const larga=paso%4===0;
         notaRetro(midiAFrecuencia(nota),inicio,semicorchea*(larga?3.4:1.7),
           enMenu?.038:.052,'square',true);
+        // Armonía grave solemne y, en jefe, octava aguda de clímax.
+        if(!enMenu&&paso%4===0)notaRetro(midiAFrecuencia(nota-12),inicio,semicorchea*3.4,.02,'square',false);
+        if(estado==='jefe'&&paso%8===0)notaRetro(midiAFrecuencia(nota+12),inicio,semicorchea*1.7,.018,'square',true);
       }
       // Arpegio rápido de pulso con los tonos del acorde.
       if(estado!=='pausa'&&(estado!=='menu'||paso%2===0)){
         const orden=[0,1,2,3,2,1,2,3,0,1,2,3,2,1,3,2];
         let semis=acorde.tonos[orden[paso]]+12;
-        if(estado==='jefe'&&(paso===7||paso===15))semis+=1; // tensión de jefe
+        if(estado==='jefe'&&(paso===6||paso===14))semis+=6; // tritono de jefe
+        else if(estado==='jefe'&&(paso===7||paso===15))semis+=1; // tensión de jefe
         notaRetro(acorde.raiz*4*Math.pow(2,semis/12),inicio,semicorchea*.92,
           estado==='jefe'?.026:.019,'pulso',false);
       }
@@ -516,6 +604,10 @@
       // Percusión de ruido 8 bits.
       if(estado==='oleada'||estado==='jefe'){
         const jefe=estado==='jefe';
+        // Tambores de guerra épicos; redoble de timpani al cerrar el ciclo.
+        if(paso===0||paso===8||(jefe&&(paso===4||paso===12)))
+          tamborGuerra(inicio,jefe?.17:.11,paso===0);
+        if(jefe&&compas===7&&paso>=12)tamborGuerra(inicio,.05+(paso-12)*.035,false);
         if(paso===0||paso===8||(jefe&&(paso===4||paso===12||paso===14)))
           percusionRetro(inicio,'bombo',jefe?.20:.16);
         if(paso===4||paso===12||(jefe&&paso===15))
@@ -557,7 +649,7 @@
       Object.assign(p,base,{activo,x:base.x,y:base.y,tx:base.tx,ty:base.ty});
     });
     jugador=jugadores[0];contadorEnemigos=1;
-    oleada=1;muertes=0;almas=100;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];impactos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;puntuacionGuardada=false;ultimaFilaGuardada=-1;$('subida-nivel').classList.add('oculto');$('fin-partida').classList.add('oculto');
+    oleada=1;muertes=0;almas=50;compras=0;unicasCompradas.clear();puntos=0;fase='oleada';esperaJefe=0;enemigos=[];proyectiles=[];particulas=[];textos=[];botin=[];impactos=[];peligros=[];anillos=[];efectos=[];nivelesPendientes=0;eligiendoHabilidad=false;puntuacionGuardada=false;ultimaFilaGuardada=-1;$('subida-nivel').classList.add('oculto');$('fin-partida').classList.add('oculto');
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
   }
   function empezar(){
@@ -623,8 +715,8 @@
     {nombre:'Furia del vacío',descripcion:'Enemigos que pegan mucho más fuerte',cantidad:1,vida:1.05,vel:1.08,danio:1.45,xp:1.35,almas:1.15,elite:.05,pesos:[.28,.34,.2,.18]},
     {nombre:'Cónclave oscuro',descripcion:'Lluvia de cultistas y proyectiles',cantidad:1.15,vida:.95,vel:1,danio:1.1,xp:1.25,almas:1.1,elite:.05,pesos:[.18,.22,.48,.12]},
     {nombre:'Marcha de brutos',descripcion:'Brutos y demonios en masa',cantidad:.85,vida:1.25,vel:.95,danio:1.2,xp:1.4,almas:1.3,elite:.08,pesos:[.14,.34,.1,.42]},
-    {nombre:'Campeones de la ceniza',descripcion:'Campeones con gran botín de almas',cantidad:.95,vida:1.15,vel:1.05,danio:1.15,xp:1.5,almas:1.6,elite:.22,pesos:[.3,.3,.2,.2]},
-    {nombre:'Marea de almas',descripcion:'Más almas y experiencia',cantidad:1.25,vida:1,vel:1.05,danio:1,xp:1.45,almas:1.9,elite:.06,pesos:[.36,.3,.2,.14]}
+    {nombre:'Campeones de la ceniza',descripcion:'Campeones con buen botín de almas',cantidad:.95,vida:1.15,vel:1.05,danio:1.15,xp:1.25,almas:1.3,elite:.22,pesos:[.3,.3,.2,.2]},
+    {nombre:'Marea de almas',descripcion:'Algo más de almas y experiencia',cantidad:1.25,vida:1,vel:1.05,danio:1,xp:1.2,almas:1.45,elite:.06,pesos:[.36,.3,.2,.14]}
   ];
   function prepararOleada(){
     fase='oleada';
@@ -650,10 +742,10 @@
     const centro=jugadorObjetivo(jugador);
     const ang=Math.random()*Math.PI*2,dist=430;
     const x=limitar(centro.x+Math.cos(ang)*dist,90,MUNDO-90),y=limitar(centro.y+Math.sin(ang)*dist,90,MUNDO-90);
-    const escala=(1+(oleada-1)*.22+ciclo*.35)*1.55;
+    const escala=(1+(oleada-1)*.26+ciclo*.4)*1.85;
     const jefe={id:contadorEnemigos++,x,y,tipo:plantilla.tipo,jefe:true,jefeClave:plantilla.clave,nombre:plantilla.nombre,mecanica:plantilla.mecanica,colorJefe:plantilla.color,
-      vida:plantilla.vida*escala,vidaMax:plantilla.vida*escala,vel:plantilla.vel,danio:plantilla.danio*(1+(oleada-1)*.09),radio:plantilla.radio,
-      xp:plantilla.xp+oleada*18,almas:plantilla.almas+oleada*25,ataque:1,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28,
+      vida:plantilla.vida*escala,vidaMax:plantilla.vida*escala,vel:plantilla.vel*1.06,danio:plantilla.danio*1.18*(1+(oleada-1)*.11),radio:plantilla.radio,
+      xp:Math.round(plantilla.xp*.65+oleada*10),almas:Math.round(plantilla.almas*.6+oleada*14),ataque:1,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28,
       habilidad:1.4,estado:'normal',estadoTiempo:0,cargaX:0,cargaY:0,invocaciones:0};
     enemigos.push(jefe);fase='jefe';
     textos.push({x:jugador.x,y:jugador.y-135,texto:'¡'+plantilla.nombre.toUpperCase()+'!',color:plantilla.color,vida:2.6,tam:34});
@@ -672,7 +764,7 @@
     for(let i=0;i<cantidad;i++){
       const ang=i/cantidad*Math.PI*2+Math.random()*.5;
       enemigos.push({id:contadorEnemigos++,x:limitar(e.x+Math.cos(ang)*115,50,MUNDO-50),y:limitar(e.y+Math.sin(ang)*115,50,MUNDO-50),tipo:'esqueleto',jefe:false,
-        vida:55+oleada*9,vidaMax:55+oleada*9,vel:92,danio:10+oleada,radio:22,xp:14,almas:7,ataque:.6,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28});
+        vida:72+oleada*12,vidaMax:72+oleada*12,vel:98,danio:12+oleada*1.2,radio:22,xp:10,almas:5,ataque:.6,golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28});
     }
   }
   function habilidadJefe(e){
@@ -743,19 +835,19 @@
     const ang=Math.random()*Math.PI*2,dist=aleatorio(540,780);
     const x=limitar(centro.x+Math.cos(ang)*dist,70,MUNDO-70),y=limitar(centro.y+Math.sin(ang)*dist,70,MUNDO-70);
     const base={
-      esqueleto:{vida:48,vel:82,danio:9,radio:22,xp:16,almas:8},
-      demonio:{vida:72,vel:104,danio:13,radio:24,xp:24,almas:14},
-      cultista:{vida:55,vel:72,danio:12,radio:22,xp:28,almas:18},
-      bruto:{vida:175,vel:58,danio:24,radio:36,xp:55,almas:38}
+      esqueleto:{vida:62,vel:89,danio:11,radio:22,xp:12,almas:8},
+      demonio:{vida:94,vel:112,danio:16,radio:24,xp:18,almas:14},
+      cultista:{vida:71,vel:78,danio:14,radio:22,xp:21,almas:18},
+      bruto:{vida:228,vel:63,danio:29,radio:36,xp:41,almas:38}
     }[tipo];
     const elite=Math.random()<mod.elite;
-    const escala=(1+(oleada-1)*.17)*1.9*mod.vida*(elite?3.2:1)*aleatorio(.92,1.12);
+    const escala=(1+(oleada-1)*.21)*1.9*mod.vida*(elite?3.2:1)*aleatorio(.92,1.12);
     enemigos.push({id:contadorEnemigos++,x,y,tipo,jefe:false,elite,
       vida:base.vida*escala,vidaMax:base.vida*escala,
       vel:base.vel*mod.vel*aleatorio(.86,1.14)*(elite?.94:1),
-      danio:base.danio*(1+(oleada-1)*.075)*mod.danio*(elite?1.55:1),
+      danio:base.danio*(1+(oleada-1)*.095)*mod.danio*(elite?1.55:1),
       radio:base.radio*(elite?1.35:1),
-      xp:Math.round(base.xp*1.35*mod.xp*(elite?5:1)),almas:Math.round(base.almas*1.3*mod.almas*(elite?6:1)),
+      xp:Math.round(base.xp*1.35*mod.xp*(elite?3.5:1)),almas:Math.round(base.almas*.85*mod.almas*(elite?3.5:1)),
       ataque:aleatorio(.2,.8),golpe:0,empujeX:0,empujeY:0,fase:Math.random()*6.28});
     if(elite)textos.push({x,y:y-95,texto:'★ ÉLITE ★',color:'#ffd76a',vida:1.4,tam:19});
   }
@@ -763,14 +855,14 @@
   function soltarBotin(e){
     const r=Math.random();
     if(e.jefe){
-      botin.push({x:e.x-35,y:e.y,tipo:'almas',cantidad:Math.round(e.almas*aleatorio(.9,1.4)),nombre:'Almas',color:'#cfe8ff',vida:45});
+      botin.push({x:e.x-35,y:e.y,tipo:'almas',cantidad:Math.round(e.almas*aleatorio(.55,.85)),nombre:'Almas',color:'#cfe8ff',vida:45});
       botin.push({x:e.x+35,y:e.y,tipo:'frasco',cantidad:1,nombre:'Frasco de brasa',color:'#ff5b63',vida:45});
       botin.push({x:e.x,y:e.y+35,tipo:'reliquia',cantidad:8+oleada*2,nombre:'Trofeo de '+e.nombre+' +'+(8+oleada*2)+' daño',color:e.colorJefe,vida:60});
     }else if(e.elite){botin.push({x:e.x-28,y:e.y,tipo:'almas',cantidad:e.almas,nombre:'Almas de élite',color:'#ffd76a',vida:45});botin.push({x:e.x+28,y:e.y,tipo:'reliquia',cantidad:10+oleada,nombre:'Reliquia de élite +'+(10+oleada)+' daño',color:'#ffd76a',vida:50});}
-    else if(r<.24)botin.push({x:e.x+aleatorio(-25,25),y:e.y+aleatorio(-25,25),tipo:'almas',cantidad:Math.round(e.almas*aleatorio(.8,1.5)),nombre:'Almas',color:'#cfe8ff',vida:35});
-    if(r>=.24&&r<.39)botin.push({x:e.x,y:e.y,tipo:'frasco',cantidad:1,nombre:'Frasco de brasa',color:'#ff5b63',vida:35});
-    else if(r>=.39&&r<.48)botin.push({x:e.x,y:e.y,tipo:'mana',cantidad:1,nombre:'Frasco de vacío',color:'#62a8ff',vida:35});
-    else if(r>=.48&&r<.58){
+    else if(r<.17)botin.push({x:e.x+aleatorio(-25,25),y:e.y+aleatorio(-25,25),tipo:'almas',cantidad:Math.round(e.almas*aleatorio(.8,1.5)),nombre:'Almas',color:'#cfe8ff',vida:35});
+    if(r>=.17&&r<.27)botin.push({x:e.x,y:e.y,tipo:'frasco',cantidad:1,nombre:'Frasco de brasa',color:'#ff5b63',vida:35});
+    else if(r>=.27&&r<.34)botin.push({x:e.x,y:e.y,tipo:'mana',cantidad:1,nombre:'Frasco de vacío',color:'#62a8ff',vida:35});
+    else if(r>=.34&&r<.40){
       const rarezas=[['Reliquia de ceniza','#d8d8d8',6],['Espadón oscuro','#6ea8ff',10],['Amuleto del vacío','#c792ff',14],['Corazón de brasa','#ffb347',20]];
       const q=rarezas[Math.min(rarezas.length-1,Math.floor(Math.pow(Math.random(),1.7)*rarezas.length))];
       botin.push({x:e.x,y:e.y,tipo:'reliquia',cantidad:q[2],nombre:q[0]+' +'+q[2]+' daño',color:q[1],vida:45});
@@ -809,7 +901,7 @@
   ];
   function precioHabilidad(h){
     if(h.unica)return h.precio;
-    return Math.round(h.precio*(1+Math.max(0,jugador.nivel-2)*.12+compras*.07)/5)*5;
+    return Math.round(h.precio*1.25*(1+Math.max(0,jugador.nivel-2)*.14+compras*.09)/5)*5;
   }
   function generarOfertas(){
     const normales=HABILIDADES.filter(h=>!h.personaje||h.personaje===jugador.personaje);
@@ -868,7 +960,7 @@
   function ganarXp(cantidad){
     jugador.xp+=cantidad;
     while(jugador.xp>=jugador.xpSiguiente){
-      jugador.xp-=jugador.xpSiguiente;jugador.nivel++;jugador.xpSiguiente=Math.round(jugador.xpSiguiente*1.38);
+      jugador.xp-=jugador.xpSiguiente;jugador.nivel++;jugador.xpSiguiente=Math.round(jugador.xpSiguiente*1.48);
       jugador.vidaMax+=18;jugador.manaMax+=10;jugador.danio+=5;
       jugador.vida=jugador.vidaMax;jugador.mana=jugador.manaMax;nivelesPendientes++;
       textos.push({x:jugador.x,y:jugador.y-95,texto:'¡NIVEL '+jugador.nivel+'!',color:'#ffe08a',vida:2,tam:30});
@@ -1119,6 +1211,7 @@
     const rapidez=Math.hypot(p.vx,p.vy);
     p.caminando=rapidez>28?p.caminando+dt*(7+rapidez/42):0;
   }
+  let ultimoAvisoEnemigo=0;
   function actualizar(dt){
     for(const p of brasas){p.y+=p.v*dt;p.x+=Math.sin(tiempo+p.giro)*12*dt;p.giro+=dt;if(p.y>H+10){p.y=-10;p.x=Math.random()*W;}}
     if(!jugando)return;
@@ -1165,25 +1258,123 @@
     moverJugador(jugador,entradaLocal(),dt,true);
 
     for(const e of enemigos){
-      e.golpe=Math.max(0,e.golpe-dt);e.ataque-=dt;
+      e.golpe=Math.max(0,e.golpe-dt);
+      if(e.flanco===undefined){e.flanco=Math.random()<.5?-1:1;e.orbita=aleatorio(1.6,3.6);e.estadoAtaque=null;e.tiempoAtaque=0;e.ataqueTotal=1;e.modoAtaque=null;e.anguloAtaque=0;e.objetivoX=e.x;e.objetivoY=e.y;e.yaGolpeo=false;}
       if(e.quemadura>0&&!e.muerto){
         e.quemadura-=dt;e.vida-=(e.quemaduraDanio||0)*dt;
         if(Math.random()<dt*14)particulas.push({x:e.x+aleatorio(-18,18),y:e.y+aleatorio(-25,5),vx:aleatorio(-20,20),vy:aleatorio(-75,-30),vida:aleatorio(.25,.55),vidaMax:.55,tam:aleatorio(2,5),color:'#ff6a3d'});
         if(e.vida<=0)danarEnemigo(e,1,e.x,e.y);
       }
+      if(e.muerto)continue;
       if(e.jefe&&actualizarJefe(e,dt))continue;
       const presa=jugadorObjetivo(e);
       const dx=presa.x-e.x,dy=presa.y-e.y,d=Math.max(1,Math.hypot(dx,dy));
-      const alcance=e.tipo==='cultista'?330:e.radio+42;
-      if(d>alcance){const velE=e.vel*zonaActual().velEnemigos;e.x+=dx/d*velE*dt;e.y+=dy/d*velE*dt;}
-      else if(e.tipo==='cultista'&&d<210){e.x-=dx/d*e.vel*.7*dt;e.y-=dy/d*e.vel*.7*dt;}
+      const ux=dx/d,uy=dy/d,px=-uy*e.flanco,py=ux*e.flanco;
+      const velE=e.vel*zonaActual().velEnemigos;
+      // Modo de ataque según tipo (los jefes heredan el de su arquetipo).
+      const modoBase=e.jefe?({igneo:'embestida',huesos:'arco',cultista:'proyectil',abisal:'golpeSuelo',avatar:'embestida'}[e.jefeClave]||'arco')
+        :e.tipo==='cultista'?'proyectil':e.tipo==='bruto'?'golpeSuelo':e.tipo==='demonio'?'embestida':'arco';
+      e.orbita-=dt;if(e.orbita<=0){e.flanco*=-1;e.orbita=aleatorio(1.8,3.8);}
+
+      if(e.estadoAtaque==='cargando'){
+        // Anticipación visible: dirección bloqueada, se puede esquivar.
+        e.tiempoAtaque-=dt;
+        if(e.modoAtaque==='arco'){e.x+=ux*velE*.22*dt;e.y+=uy*velE*.22*dt;}
+        else if(e.modoAtaque==='embestida'){e.x-=ux*velE*.16*dt;e.y-=uy*velE*.16*dt;
+          if(Math.random()<dt*22)particulas.push({x:e.x+aleatorio(-24,24),y:e.y+aleatorio(-14,14),vx:-ux*90,vy:-uy*90,vida:.35,vidaMax:.35,tam:aleatorio(2,5),color:'#ff3b1f'});}
+        else if(e.modoAtaque==='proyectil'){
+          // El círculo sigue a la presa despacio: salir de él lo evita.
+          e.objetivoX+=(presa.x-e.objetivoX)*Math.min(1,dt*1.5);
+          e.objetivoY+=(presa.y-e.objetivoY)*Math.min(1,dt*1.5);
+          e.anguloAtaque=Math.atan2(e.objetivoY-e.y,e.objetivoX-e.x);
+          if(Math.random()<dt*26){const a=Math.random()*6.28;particulas.push({x:e.x+Math.cos(a)*34,y:e.y+Math.sin(a)*20,vx:-Math.cos(a)*46,vy:-Math.sin(a)*46-24,vida:.4,vidaMax:.4,tam:aleatorio(2,5),color:'#9b5cff'});}
+        }
+        if(e.tiempoAtaque<=0){
+          if(e.modoAtaque==='embestida'){
+            e.estadoAtaque='embistiendo';e.tiempoAtaque=.4;e.ataqueTotal=.4;e.yaGolpeo=false;
+            tono(150,.22,'sawtooth',.05);
+          }else{
+            e.estadoAtaque='golpeando';e.tiempoAtaque=e.modoAtaque==='golpeSuelo'?.32:.24;e.ataqueTotal=e.tiempoAtaque;
+            if(e.modoAtaque==='arco'){
+              efectos.push({tipo:'arcoEnemigo',x:e.x,y:e.y,angulo:e.anguloAtaque,alcance:e.jefe?150:118,color:e.jefe?e.colorJefe:'#35d6c5',vida:.28,vidaMax:.28});
+              tono(210,.13,'sawtooth',.04);
+              for(const p of jugadoresVivos()){
+                const dp=Math.hypot(p.x-e.x,p.y-e.y);
+                const dif=Math.atan2(Math.sin(Math.atan2(p.y-e.y,p.x-e.x)-e.anguloAtaque),Math.cos(Math.atan2(p.y-e.y,p.x-e.x)-e.anguloAtaque));
+                if(dp<e.radio+94&&Math.abs(dif)<1.12)herirJugador(e.danio*aleatorio(.85,1.2),p);
+              }
+              for(let i=0;i<12;i++){const a=e.anguloAtaque+aleatorio(-1,1);particulas.push({x:e.x+Math.cos(a)*70,y:e.y+Math.sin(a)*70,vx:Math.cos(a)*150,vy:Math.sin(a)*150,vida:.32,vidaMax:.32,tam:aleatorio(2,5),color:'#bfeee6'});}
+            }else if(e.modoAtaque==='proyectil'){
+              const tiros=(e.jefe||e.elite)?3:1;
+              for(let i=0;i<tiros;i++){
+                const a=e.anguloAtaque+(i-(tiros-1)/2)*.16;
+                proyectiles.push({x:e.x,y:e.y,vx:Math.cos(a)*335,vy:Math.sin(a)*335,radio:10,danio:e.danio,vida:2.6,color:'#c792ff',estela:true});
+              }
+              efectos.push({tipo:'onda',x:e.x,y:e.y,radio:12,maximo:86,color:'#9b5cff',vida:.4,vidaMax:.4});
+              tono(520,.2,'sine',.05);
+            }else if(e.modoAtaque==='golpeSuelo'){
+              const radioGolpe=e.jefe?195:152;
+              efectos.push({tipo:'onda',x:e.objetivoX,y:e.objetivoY,radio:24,maximo:radioGolpe,color:e.jefe?e.colorJefe:'#ff8a3d',vida:.5,vidaMax:.5});
+              efectos.push({tipo:'onda',x:e.objetivoX,y:e.objetivoY,radio:10,maximo:radioGolpe*.62,color:'#fff2cf',vida:.38,vidaMax:.38});
+              sacudida=Math.max(sacudida,e.jefe?11:7);tono(58,.4,'sawtooth',.07);
+              for(const p of jugadoresVivos())if(Math.hypot(p.x-e.objetivoX,p.y-e.objetivoY)<radioGolpe)herirJugador(e.danio*1.3*aleatorio(.85,1.15),p);
+              for(let i=0;i<34;i++){const a=Math.random()*6.28;particulas.push({x:e.objetivoX+Math.cos(a)*aleatorio(0,radioGolpe*.8),y:e.objetivoY+Math.sin(a)*aleatorio(0,radioGolpe*.8),vx:aleatorio(-90,90),vy:aleatorio(-190,-40),vida:aleatorio(.35,.8),vidaMax:.8,tam:aleatorio(2,7),color:i%3?'#8a6a4a':'#ffb347'});}
+            }
+          }
+        }
+      }else if(e.estadoAtaque==='embistiendo'){
+        e.tiempoAtaque-=dt;
+        const velEmb=e.jefe?650:585;
+        e.x+=Math.cos(e.anguloAtaque)*velEmb*dt;e.y+=Math.sin(e.anguloAtaque)*velEmb*dt;
+        particulas.push({x:e.x,y:e.y,vx:aleatorio(-50,50),vy:aleatorio(-50,50),vida:.4,vidaMax:.4,tam:aleatorio(3,7),color:'#ff3b1f',brasa:true});
+        if(!e.yaGolpeo)for(const p of jugadoresVivos())if(Math.hypot(p.x-e.x,p.y-e.y)<e.radio+p.radio+10){e.yaGolpeo=true;herirJugador(e.danio*1.18*aleatorio(.85,1.15),p);}
+        if(e.tiempoAtaque<=0){e.estadoAtaque='recuperando';e.tiempoAtaque=.55;e.ataqueTotal=.55;
+          efectos.push({tipo:'onda',x:e.x,y:e.y,radio:14,maximo:92,color:'#ff3b1f',vida:.4,vidaMax:.4});}
+      }else if(e.estadoAtaque==='golpeando'||e.estadoAtaque==='recuperando'){
+        e.tiempoAtaque-=dt;
+        if(e.tiempoAtaque<=0){
+          if(e.estadoAtaque==='golpeando'){e.estadoAtaque='recuperando';e.tiempoAtaque=e.modoAtaque==='golpeSuelo'?.6:.38;e.ataqueTotal=e.tiempoAtaque;}
+          else e.estadoAtaque=null;
+        }
+      }else{
+        e.ataque-=dt;
+        // IA: flanqueo y distancia según tipo, sin amontonarse en línea recta.
+        let mx=0,my=0;
+        if(modoBase==='proyectil'){
+          if(d>335){mx=ux;my=uy;}
+          else if(d<225){mx=-ux+px*.55;my=-uy+py*.55;}
+          else{mx=px*.85;my=py*.85;}
+        }else if(modoBase==='embestida'&&!e.jefe&&e.ataque>0){
+          // Rodea a media distancia mientras recupera la embestida.
+          const radial=d>270?1:d<205?-1:0;mx=ux*radial+px*.8;my=uy*radial+py*.8;
+        }else if(d>e.radio+56){mx=ux+px*(modoBase==='golpeSuelo'?.22:.48);my=uy+py*(modoBase==='golpeSuelo'?.22:.48);}
+        else{mx=px*.6;my=py*.6;}
+        const mm=Math.hypot(mx,my);
+        if(mm>.01){e.x+=mx/mm*velE*dt;e.y+=my/mm*velE*dt;}
+        // Inicio de la anticipación telegrafiada.
+        let modo=null;
+        if(e.ataque<=0){
+          if(modoBase==='arco'&&d<e.radio+76)modo='arco';
+          else if(modoBase==='embestida'&&d>=165&&d<=470)modo='embestida';
+          else if(modoBase==='embestida'&&d<165)modo='arco';
+          else if(modoBase==='proyectil'&&d<=365)modo='proyectil';
+          else if(modoBase==='golpeSuelo'&&d<192)modo='golpeSuelo';
+        }
+        if(modo){
+          e.modoAtaque=modo;e.estadoAtaque='cargando';
+          e.anguloAtaque=Math.atan2(dy,dx);
+          e.objetivoX=modo==='golpeSuelo'?e.x+ux*72:presa.x;
+          e.objetivoY=modo==='golpeSuelo'?e.y+uy*72:presa.y;
+          e.tiempoAtaque=e.ataqueTotal=modo==='golpeSuelo'?(e.jefe?.65:.8):modo==='proyectil'?(e.jefe?.6:.7):modo==='embestida'?(e.jefe?.55:.65):(e.jefe?.45:.5);
+          e.ataque=modo==='proyectil'?(e.jefe?2:2.2):modo==='golpeSuelo'?(e.jefe?1.9:2.05):modo==='embestida'?(e.jefe?2:2.15):(e.jefe?1.5:1.3);
+          if(d<720&&tiempo-ultimoAvisoEnemigo>.14){
+            ultimoAvisoEnemigo=tiempo;
+            tono(modo==='golpeSuelo'?92:modo==='proyectil'?494:modo==='embestida'?164:247,.14,modo==='proyectil'?'sine':'sawtooth',.032);
+          }
+        }
+      }
       e.x=limitar(e.x+e.empujeX*dt,40,MUNDO-40);e.y=limitar(e.y+e.empujeY*dt,40,MUNDO-40);
       e.empujeX*=Math.pow(.001,dt);e.empujeY*=Math.pow(.001,dt);
-      if(e.ataque<=0&&d<alcance+18){
-        e.ataque=e.tipo==='cultista'?1.7:e.jefe?1.25:.95;
-        if(e.tipo==='cultista')proyectiles.push({x:e.x,y:e.y,vx:dx/d*285,vy:dy/d*285,radio:9,danio:e.danio,vida:2.4});
-        else herirJugador(e.danio*aleatorio(.8,1.2),presa);
-      }
     }
     for(const e of enemigos){
       const dx=e.x-jugador.x,dy=e.y-jugador.y,d=Math.hypot(dx,dy),min=e.jefe?86:54;
@@ -1197,6 +1388,7 @@
 
     for(const p of proyectiles){
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.vida-=dt;
+      if(p.estela)particulas.push({x:p.x,y:p.y,vx:aleatorio(-24,24),vy:aleatorio(-24,24),vida:.34,vidaMax:.34,tam:aleatorio(2,5),color:p.color||'#c792ff'});
       for(const jugadorP of jugadoresVivos())if(Math.hypot(p.x-jugadorP.x,p.y-jugadorP.y)<jugadorP.radio+p.radio){p.vida=0;herirJugador(p.danio,jugadorP);break;}
     }
     proyectiles=proyectiles.filter(p=>p.vida>0);
@@ -1421,9 +1613,24 @@
     const aura=ctx.createRadialGradient(0,-alto*.45,4,0,-alto*.45,alto*.72*pulso);
     aura.addColorStop(0,colorAura+(e.jefe?'55':'38'));aura.addColorStop(1,colorAura+'00');
     ctx.fillStyle=aura;ctx.beginPath();ctx.ellipse(0,-alto*.45,alto*.58*pulso,alto*.72*pulso,0,0,6.283);ctx.fill();
-    ctx.scale(dir,1);ctx.translate(0,-rebote);
-    ctx.rotate(Math.sin(tiempo*8+e.fase)*.035+(e.ataque<.25?.06:0));
+    // Pose de ataque: carga hacia atrás, golpe hacia delante, recuperación caída.
+    let inclinacionE=Math.sin(tiempo*8+e.fase)*.035,escalaXE=1,escalaYE=1,subidaE=0;
+    if(e.estadoAtaque==='cargando'){
+      const carga=1-e.tiempoAtaque/e.ataqueTotal;
+      inclinacionE-=.17*carga;escalaXE=1+.1*carga;escalaYE=1-.09*carga;
+      subidaE=e.modoAtaque==='proyectil'?-13*carga:e.modoAtaque==='golpeSuelo'?-9*carga:0;
+      if(e.modoAtaque==='embestida')subidaE=-Math.abs(Math.sin(tiempo*26+e.fase))*11;
+      if(e.modoAtaque==='golpeSuelo')inclinacionE+=Math.sin(tiempo*42+e.fase)*.02*carga;
+    }else if(e.estadoAtaque==='golpeando'||e.estadoAtaque==='embistiendo'){
+      const golpeP=1-e.tiempoAtaque/e.ataqueTotal;
+      inclinacionE+=.3*Math.sin(Math.min(1,golpeP*1.6)*Math.PI);escalaXE=1+.12;escalaYE=.94;
+    }else if(e.estadoAtaque==='recuperando'){
+      inclinacionE+=.1;escalaYE=.96;
+    }
+    ctx.scale(dir,1);ctx.translate(0,-rebote+subidaE);
+    ctx.rotate(inclinacionE);ctx.scale(escalaXE,escalaYE);
     if(e.golpe>0)ctx.filter='brightness(2.2) saturate(1.4)';
+    else if(e.estadoAtaque==='cargando')ctx.filter='brightness(1.45) saturate(1.7)';
     else if(e.jefe&&e.enfurecido)ctx.filter='brightness(1.18) saturate(1.5)';
     if(img&&img.complete&&img.naturalWidth){
       const ancho=alto*img.naturalWidth/img.naturalHeight;
@@ -1432,6 +1639,13 @@
       ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     }
     ctx.restore();
+    if(e.estadoAtaque==='cargando'){
+      const pulsoAviso=1+Math.sin(tiempo*16)*.16;
+      ctx.save();ctx.translate(p.x,p.y-alto-30);ctx.scale(pulsoAviso,pulsoAviso);
+      ctx.font='900 30px Georgia';ctx.textAlign='center';
+      ctx.fillStyle=e.modoAtaque==='proyectil'?'#c792ff':e.modoAtaque==='golpeSuelo'?'#ffb347':e.modoAtaque==='embestida'?'#ff5b4d':'#bfeee6';
+      ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText('!',0,0);ctx.restore();
+    }
     if(e.vida<e.vidaMax){
       const ancho=e.jefe?140:62,y=p.y-alto-14;
       ctx.fillStyle='#000c';ctx.fillRect(p.x-ancho/2,y,ancho,7);
@@ -1480,6 +1694,50 @@
       ctx.save();ctx.globalAlpha=.34+Math.sin(tiempo*16)*.12;ctx.strokeStyle=e.colorJefe;ctx.lineWidth=58;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(fin.x,fin.y);ctx.stroke();ctx.restore();
     }
+    // Telégrafos de ataque enemigo: se ve qué va a hacer cada uno.
+    for(const e of enemigos){
+      if(e.estadoAtaque!=='cargando')continue;
+      const p=proyectar(e.x,e.y),progreso=1-e.tiempoAtaque/e.ataqueTotal;
+      const parpadeo=.55+Math.sin(tiempo*18)*.25;
+      ctx.save();
+      if(e.modoAtaque==='arco'){
+        const dir=direccionPantalla(Math.cos(e.anguloAtaque),Math.sin(e.anguloAtaque));
+        const rx=(e.jefe?150:118)*.82,ry=(e.jefe?150:118)*.44;
+        ctx.globalAlpha=.16+progreso*.3;ctx.fillStyle='#35d6c5';
+        ctx.beginPath();ctx.moveTo(p.x,p.y-8);
+        ctx.ellipse(p.x,p.y-8,rx,ry,0,dir-1.12,dir+1.12);ctx.closePath();ctx.fill();
+        ctx.globalAlpha=parpadeo;ctx.strokeStyle='#bfeee6';ctx.lineWidth=3;
+        ctx.beginPath();ctx.ellipse(p.x,p.y-8,rx,ry,0,dir-1.12,dir+1.12);ctx.stroke();
+      }else if(e.modoAtaque==='embestida'){
+        const fin=proyectar(e.x+Math.cos(e.anguloAtaque)*455,e.y+Math.sin(e.anguloAtaque)*455);
+        ctx.globalAlpha=.2+progreso*.26;ctx.strokeStyle='#ff3b1f';ctx.lineWidth=e.jefe?64:52;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(fin.x,fin.y);ctx.stroke();
+        ctx.globalAlpha=parpadeo;ctx.strokeStyle='#ffb3a3';ctx.lineWidth=3;ctx.setLineDash([16,12]);
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(fin.x,fin.y);ctx.stroke();ctx.setLineDash([]);
+      }else if(e.modoAtaque==='proyectil'){
+        const q=proyectar(e.objetivoX,e.objetivoY);
+        ctx.globalAlpha=.15+progreso*.3;ctx.fillStyle='#9b5cff';
+        ctx.beginPath();ctx.ellipse(q.x,q.y,82*.72,82*.36,0,0,6.283);ctx.fill();
+        ctx.globalAlpha=parpadeo;ctx.strokeStyle='#c792ff';ctx.lineWidth=3;
+        ctx.beginPath();ctx.ellipse(q.x,q.y,82*.72,82*.36,0,0,6.283);ctx.stroke();
+        ctx.save();ctx.translate(q.x,q.y);ctx.rotate(tiempo*2.4);
+        ctx.strokeStyle='#e6ccff';ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(0,0,58*.72,58*.36,0,0,6.283);ctx.stroke();
+        for(let i=0;i<5;i++){const a=i/5*6.283;ctx.beginPath();ctx.moveTo(Math.cos(a)*30,Math.sin(a)*15);ctx.lineTo(Math.cos(a)*52,Math.sin(a)*26);ctx.stroke();}
+        ctx.restore();
+        ctx.globalAlpha=.4;ctx.strokeStyle='#c792ff';ctx.lineWidth=2;ctx.setLineDash([7,9]);
+        ctx.beginPath();ctx.moveTo(p.x,p.y-52);ctx.lineTo(q.x,q.y-10);ctx.stroke();ctx.setLineDash([]);
+      }else if(e.modoAtaque==='golpeSuelo'){
+        const q=proyectar(e.objetivoX,e.objetivoY),radioGolpe=e.jefe?195:152;
+        ctx.globalAlpha=.16+progreso*.34;ctx.fillStyle='#ff8a3d';
+        ctx.beginPath();ctx.ellipse(q.x,q.y,radioGolpe*.72,radioGolpe*.36,0,0,6.283);ctx.fill();
+        ctx.globalAlpha=parpadeo;ctx.strokeStyle='#ffb347';ctx.lineWidth=4;
+        ctx.beginPath();ctx.ellipse(q.x,q.y,radioGolpe*.72,radioGolpe*.36,0,0,6.283);ctx.stroke();
+        ctx.strokeStyle='#fff2cf';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.ellipse(q.x,q.y,radioGolpe*.72*progreso,radioGolpe*.36*progreso,0,0,6.283);ctx.stroke();
+      }
+      ctx.restore();
+    }
     if(jugador.personaje==='vesper'&&jugador.objetivoFijado&&!jugador.objetivoFijado.muerto&&distancia(jugador,jugador.objetivoFijado)<280){
       const eF=jugador.objetivoFijado,pf=proyectar(eF.x,eF.y),pulso=1+Math.sin(tiempo*9)*.18;
       ctx.save();ctx.translate(pf.x,pf.y-(eF.jefe?128:86));ctx.rotate(Math.PI/4);ctx.scale(pulso,pulso);
@@ -1512,7 +1770,15 @@
       }else{
         const dir=direccionPantalla(Math.cos(efecto.angulo),Math.sin(efecto.angulo));
         const lado=efecto.lado||1;
-        if(efecto.tipo==='estocada'){
+        if(efecto.tipo==='arcoEnemigo'){
+          const barrido=1-Math.pow(1-Math.min(1,progreso*1.8),2);
+          const inicio=dir-1.12,fin=dir-1.12+2.24*barrido;
+          const rx=efecto.alcance*.82,ry=efecto.alcance*.44;
+          ctx.lineCap='round';ctx.lineWidth=22*(1-progreso)+5;ctx.globalAlpha*=.55;
+          ctx.beginPath();ctx.ellipse(pos.x,pos.y-34,rx,ry,0,inicio,fin);ctx.stroke();
+          ctx.globalAlpha=Math.max(0,1-progreso);ctx.strokeStyle='#ffffff';ctx.lineWidth=4;
+          ctx.beginPath();ctx.ellipse(pos.x,pos.y-34,rx,ry,0,inicio,fin);ctx.stroke();
+        }else if(efecto.tipo==='estocada'){
           // Estocada ígnea: núcleo blanco, halo de brasas y punta que se extiende.
           const ext=.55+.45*Math.min(1,progreso*2.4);
           const x0=pos.x-Math.cos(dir)*14,y0=pos.y-38-Math.sin(dir)*7;
@@ -1675,7 +1941,7 @@
   botonPausa.addEventListener('click',alternarPausa);
   $('tienda').addEventListener('click',abrirTienda);
   $('cerrar-tienda').addEventListener('click',cerrarTienda);
-  $('renovar-ofertas').addEventListener('click',()=>{if(almas<30){tono(140,.15,'square',.05);return;}almas-=30;pintarTienda();actualizarHud();tono(660,.1,'triangle',.04);});
+  $('renovar-ofertas').addEventListener('click',()=>{if(almas<45){tono(140,.15,'square',.05);return;}almas-=45;pintarTienda();actualizarHud();tono(660,.1,'triangle',.04);});
   botonMusica.textContent='Música retro: '+(musica?'sí':'no');
   botonSonido.addEventListener('click',()=>{
     sonido=!sonido;botonSonido.textContent='Sonido: '+(sonido?'sí':'no');
