@@ -222,9 +222,13 @@
     #opciones-extra{grid-template-columns:1fr}
   }
 
+  /* Copyright: solo en la pantalla inicial y al morir; durante la partida
+     se desvanece para no ocupar espacio. */
   #marca-agua{position:fixed;right:10px;bottom:8px;z-index:9999;pointer-events:none;
     font:600 12px/1.3 Georgia,serif;letter-spacing:.08em;color:rgba(232,197,116,.55);
-    text-shadow:0 1px 3px rgba(0,0,0,.9);text-align:right;user-select:none}
+    text-shadow:0 1px 3px rgba(0,0,0,.9);text-align:right;user-select:none;
+    opacity:1;transition:opacity .7s ease}
+  #marca-agua.oculta{opacity:0}
   #marca-agua small{display:block;font-size:10px;letter-spacing:.14em;color:rgba(232,197,116,.4)}
 </style>
 </head>
@@ -489,20 +493,38 @@
   // capas épicas: coro sintético grave, campanas de iglesia, tambores de
   // guerra y cuerdas graves en ostinato.
   const MUS={iniciada:false,maestro:null,eco:null,pulso:null,paso:0,proximo:0,temporizador:null,tempo:92};
-  // Progresión de 8 compases: Re menor, Re menor, Si bemol, Si bemol,
-  // Sol menor, Sol menor, La dominante, La dominante.
+  // Tema largo de 32 compases en cuatro secciones (A-B-A'-C), para que
+  // tarde en repetirse: A tema principal, B variación luminosa que
+  // pregunta y responde, A' regreso variado y C puente oscuro con
+  // napolitana (Mi bemol) que desemboca en clímax antes de volver a A.
   const ACORDES_RETRO=[
-    {raiz:73.42,tonos:[0,3,7,12]},
-    {raiz:73.42,tonos:[0,3,7,12]},
-    {raiz:58.27,tonos:[0,4,7,12]},
-    {raiz:58.27,tonos:[0,4,7,12]},
-    {raiz:49.00,tonos:[0,3,7,12]},
-    {raiz:49.00,tonos:[0,3,7,12]},
-    {raiz:55.00,tonos:[0,4,7,10]},
-    {raiz:55.00,tonos:[0,4,7,10]}
+    // A (0-7): Re menor, Re menor, Si bemol, Si bemol, Sol menor, Sol menor, La7, La7.
+    {raiz:73.42,tonos:[0,3,7,12]},{raiz:73.42,tonos:[0,3,7,12]},
+    {raiz:58.27,tonos:[0,4,7,12]},{raiz:58.27,tonos:[0,4,7,12]},
+    {raiz:49.00,tonos:[0,3,7,12]},{raiz:49.00,tonos:[0,3,7,12]},
+    {raiz:55.00,tonos:[0,4,7,10]},{raiz:55.00,tonos:[0,4,7,10]},
+    // B (8-15): Re menor, Fa, Si bemol, Do, Sol menor, Si bemol, La7, La7.
+    {raiz:73.42,tonos:[0,3,7,12]},{raiz:43.65,tonos:[0,4,7,12]},
+    {raiz:58.27,tonos:[0,4,7,12]},{raiz:65.41,tonos:[0,4,7,12]},
+    {raiz:49.00,tonos:[0,3,7,12]},{raiz:58.27,tonos:[0,4,7,12]},
+    {raiz:55.00,tonos:[0,4,7,10]},{raiz:55.00,tonos:[0,4,7,10]},
+    // A' (16-23): como A, con la melodía variada.
+    {raiz:73.42,tonos:[0,3,7,12]},{raiz:73.42,tonos:[0,3,7,12]},
+    {raiz:58.27,tonos:[0,4,7,12]},{raiz:58.27,tonos:[0,4,7,12]},
+    {raiz:49.00,tonos:[0,3,7,12]},{raiz:49.00,tonos:[0,3,7,12]},
+    {raiz:55.00,tonos:[0,4,7,10]},{raiz:55.00,tonos:[0,4,7,10]},
+    // C (24-31): Re menor, Mi bemol, Re menor, La7, Sol menor, Mi bemol, La7, La7.
+    {raiz:73.42,tonos:[0,3,7,12]},{raiz:77.78,tonos:[0,4,7,12]},
+    {raiz:73.42,tonos:[0,3,7,12]},{raiz:55.00,tonos:[0,4,7,10]},
+    {raiz:49.00,tonos:[0,3,7,12]},{raiz:77.78,tonos:[0,4,7,12]},
+    {raiz:55.00,tonos:[0,4,7,10]},{raiz:55.00,tonos:[0,4,7,10]}
   ];
   // Melodía original por compás (notas MIDI en semicorcheas, 0 = silencio).
+  // A: tema solemne. B: frases que preguntan y responden, más cantables.
+  // A': el tema regresa con octavas, silencios y otro final. C: puente
+  // grave y espaciado que crece hasta el clímax del último compás.
   const MELODIA_RETRO=[
+    // A
     [74,0,77,0,81,0,79,77,76,0,74,0,73,0,74,0],
     [74,0,0,69,0,74,0,77,0,76,0,74,0,0,73,0],
     [70,0,74,0,77,0,75,74,72,0,70,0,69,0,70,0],
@@ -510,7 +532,34 @@
     [67,0,70,0,74,0,72,70,69,0,67,0,65,0,67,0],
     [67,0,0,62,0,67,0,70,0,69,0,67,0,0,66,0],
     [69,0,73,0,76,0,74,73,70,0,69,0,68,0,69,0],
-    [69,0,0,64,0,69,0,73,0,76,0,74,0,73,0,0]
+    [69,0,0,64,0,69,0,73,0,76,0,74,0,73,0,0],
+    // B
+    [74,0,76,0,77,0,0,76,74,0,72,0,74,0,0,0],
+    [72,0,74,0,77,0,0,79,81,0,79,0,77,0,0,0],
+    [74,0,70,0,74,0,77,0,75,0,74,0,72,0,70,0],
+    [72,0,0,72,76,0,79,0,76,0,74,0,72,0,0,0],
+    [70,0,74,0,72,0,70,0,67,0,70,0,74,0,0,0],
+    [75,0,74,0,70,0,74,0,77,0,75,0,74,0,72,0],
+    [73,0,76,0,74,0,73,0,70,0,73,0,76,0,0,0],
+    [74,0,0,73,0,74,0,0,81,0,79,77,76,0,73,0],
+    // A'
+    [86,0,0,0,81,0,79,77,76,0,74,0,0,0,73,0],
+    [74,0,77,0,76,0,74,0,72,0,74,0,69,0,0,0],
+    [70,0,0,74,77,0,75,74,72,0,0,70,69,0,70,0],
+    [82,0,0,0,77,0,74,0,72,0,70,0,69,0,0,0],
+    [67,0,70,0,74,0,79,0,77,0,74,0,72,70,69,0],
+    [70,0,67,0,0,62,67,0,70,0,74,0,72,0,70,0],
+    [69,0,73,0,76,0,81,0,79,0,76,0,74,73,70,0],
+    [73,0,74,0,76,0,73,0,69,0,0,0,0,0,0,0],
+    // C
+    [62,0,0,0,65,0,0,0,69,0,0,0,65,0,0,0],
+    [63,0,0,0,67,0,0,0,70,0,0,0,67,0,0,0],
+    [62,0,0,65,0,0,69,0,0,0,74,0,0,0,73,0],
+    [64,0,0,0,68,0,0,0,73,0,0,0,70,0,68,0],
+    [67,0,70,0,74,0,0,72,70,0,67,0,65,0,0,0],
+    [75,0,0,74,70,0,75,0,79,0,0,77,75,0,74,0],
+    [73,0,76,0,79,0,81,0,79,0,76,0,74,0,73,0],
+    [81,0,79,77,76,0,74,73,74,0,86,0,81,0,74,0]
   ];
   const midiAFrecuencia=m=>440*Math.pow(2,(m-69)/12);
   function volumenMusica(){
@@ -667,7 +716,8 @@
       // Transición suave de tempo sin reiniciar el bucle ni el paso actual.
       MUS.tempo+=(tempoObjetivo-MUS.tempo)*.045;
       const semicorchea=60/MUS.tempo/4,inicio=MUS.proximo;
-      const compas=Math.floor(MUS.paso/16)%8,paso=MUS.paso%16;
+      const compas=Math.floor(MUS.paso/16)%32,paso=MUS.paso%16;
+      const seccion=Math.floor(compas/8),compasSeccion=compas%8; // 0=A 1=B 2=A' 3=C
       const acorde=ACORDES_RETRO[compas];
       const enMenu=estado==='menu'||estado==='pausa';
       // Silencio dramático antes del jefe: solo campana, latido y coro lejano.
@@ -678,21 +728,38 @@
           coroEpico(acorde.raiz*2*Math.pow(2,tonoC/12),inicio,semicorchea*16,.007);
         MUS.paso++;MUS.proximo+=semicorchea;continue;
       }
-      // Coro épico al empezar cada compás (en menú, uno de cada dos).
-      if(paso===0&&(estado!=='menu'||compas%2===0)){
-        const volCoro=estado==='jefe'?.024:estado==='oleada'?.015:.009;
+      // Coro épico por capas según la sección: en B entra y sale, en C
+      // aguarda lejano y estalla en el clímax (compases 28-31).
+      const coroActivo=seccion===1?compasSeccion%2===0
+        :seccion===3?(compasSeccion%2===0||compas>=28):true;
+      if(paso===0&&coroActivo&&(estado!=='menu'||compas%2===0)){
+        let volCoro=estado==='jefe'?.024:estado==='oleada'?.015:.009;
+        if(seccion===3&&compas<28)volCoro*=.55;
+        if(compas>=28)volCoro*=1.35;
         for(const tonoC of acorde.tonos.slice(0,3))
           coroEpico(acorde.raiz*2*Math.pow(2,tonoC/12),inicio,semicorchea*16,volCoro);
         if(estado==='jefe')coroEpico(acorde.raiz*4,inicio,semicorchea*16,.016);
       }
-      // Campanas de iglesia graves marcando la estructura.
-      if(paso===0&&(compas%4===0||(estado==='jefe'&&compas%2===0)))
+      // Campanas de iglesia graves marcando la estructura de cada sección.
+      const campanaActiva=seccion===0?compasSeccion%4===0
+        :seccion===1?compasSeccion===0||compasSeccion===4
+        :seccion===2?compasSeccion%2===0
+        :(compas===24||compas===28||compas===30||compas===31);
+      if(paso===0&&(campanaActiva||(estado==='jefe'&&compas%2===0)))
         campanaGrave(acorde.raiz*2,inicio,estado==='jefe'?.06:.042);
       // Cuerdas graves en ostinato menor durante el combate.
       if(estado==='oleada'||estado==='jefe'){
-        const patronCuerda=[0,0,12,0,3,0,10,0,0,0,12,0,3,0,7,6];
-        cuerdaGrave(acorde.raiz*2*Math.pow(2,patronCuerda[paso]/12),inicio,semicorchea*.92,
-          estado==='jefe'?.026:.019);
+        const patronesCuerda=[
+          [0,0,12,0,3,0,10,0,0,0,12,0,3,0,7,6],
+          [0,7,0,12,0,7,0,3,0,7,0,12,0,10,0,7],
+          [12,0,0,12,3,0,10,0,12,0,0,12,7,0,6,0],
+          [0,0,0,6,0,0,0,6,0,0,12,0,6,0,7,6]
+        ];
+        const patronCuerda=patronesCuerda[seccion];
+        // En el puente (C) las cuerdas aguardan hasta el clímax.
+        if(seccion!==3||compas>=28||paso%4===0)
+          cuerdaGrave(acorde.raiz*2*Math.pow(2,patronCuerda[paso]/12),inicio,semicorchea*.92,
+            estado==='jefe'?.026:.019);
       }
       // Melodía principal en onda cuadrada; en menú suena más espaciada.
       const nota=MELODIA_RETRO[compas][paso];
@@ -701,12 +768,21 @@
         notaRetro(midiAFrecuencia(nota),inicio,semicorchea*(larga?3.4:1.7),
           enMenu?.038:.052,'square',true);
         // Armonía grave solemne y, en jefe, octava aguda de clímax.
-        if(!enMenu&&paso%4===0)notaRetro(midiAFrecuencia(nota-12),inicio,semicorchea*3.4,.02,'square',false);
-        if(estado==='jefe'&&paso%8===0)notaRetro(midiAFrecuencia(nota+12),inicio,semicorchea*1.7,.018,'square',true);
+        if(!enMenu&&paso%4===0&&(seccion!==3||compas>=28))
+          notaRetro(midiAFrecuencia(nota-12),inicio,semicorchea*3.4,.02,'square',false);
+        if((estado==='jefe'||compas>=30)&&paso%8===0)
+          notaRetro(midiAFrecuencia(nota+12),inicio,semicorchea*1.7,.018,'square',true);
       }
       // Arpegio rápido de pulso con los tonos del acorde.
-      if(estado!=='pausa'&&(estado!=='menu'||paso%2===0)){
-        const orden=[0,1,2,3,2,1,2,3,0,1,2,3,2,1,3,2];
+      const arpegioEspaciado=seccion===3&&compas<28;
+      if(estado!=='pausa'&&(estado!=='menu'||paso%2===0)&&(!arpegioEspaciado||paso%2===0)){
+        const ordenes=[
+          [0,1,2,3,2,1,2,3,0,1,2,3,2,1,3,2],
+          [3,2,1,0,1,2,3,2,3,2,1,0,2,1,0,1],
+          [0,2,1,3,2,0,3,1,0,2,1,3,3,2,1,2],
+          [0,0,2,2,1,1,3,3,2,2,0,0,3,3,2,1]
+        ];
+        const orden=ordenes[seccion];
         let semis=acorde.tonos[orden[paso]]+12;
         if(estado==='jefe'&&(paso===6||paso===14))semis+=6; // tritono de jefe
         else if(estado==='jefe'&&(paso===7||paso===15))semis+=1; // tensión de jefe
@@ -727,15 +803,20 @@
       // Percusión de ruido 8 bits.
       if(estado==='oleada'||estado==='jefe'){
         const jefe=estado==='jefe';
-        // Tambores de guerra épicos; redoble de timpani al cerrar el ciclo.
-        if(paso===0||paso===8||(jefe&&(paso===4||paso===12)))
+        // Tambores de guerra épicos; en B respiran y en el puente solo
+        // late el corazón hasta el clímax. Redoble al cerrar cada sección.
+        const puenteQuieto=seccion===3&&compas<28;
+        if(puenteQuieto){
+          if(paso===0||paso===8)tamborGuerra(inicio,.09,true);
+        }else if(paso===0||(paso===8&&seccion!==1)||(jefe&&(paso===4||paso===12)))
           tamborGuerra(inicio,jefe?.17:.11,paso===0);
-        if(jefe&&compas===7&&paso>=12)tamborGuerra(inicio,.05+(paso-12)*.035,false);
-        if(paso===0||paso===8||(jefe&&(paso===4||paso===12||paso===14)))
+        if(compasSeccion===7&&paso>=12&&(jefe||compas===31))
+          tamborGuerra(inicio,.05+(paso-12)*.035,false);
+        if(!puenteQuieto&&(paso===0||paso===8||(jefe&&(paso===4||paso===12||paso===14))))
           percusionRetro(inicio,'bombo',jefe?.20:.16);
-        if(paso===4||paso===12||(jefe&&paso===15))
+        if(!puenteQuieto&&(paso===4||paso===12||(jefe&&paso===15)))
           percusionRetro(inicio,'caja',jefe?.11:.085);
-        if(jefe||paso%4===2)
+        if(!puenteQuieto&&(jefe||paso%4===2||(seccion===1&&paso%2===0)))
           percusionRetro(inicio,'charles',paso%4===2?.038:.022);
       }else if(estado==='menu'&&paso%4===2){
         percusionRetro(inicio,'charles',.014);
@@ -802,8 +883,13 @@
     aplicarEtiquetasExtra();
     destino=null;objetivo=null;esperaOleada=0;prepararOleada();actualizarHud();
   }
+  function actualizarMarcaAgua(){
+    // Visible en inicio/selector y en muerte/abandono/clasificación;
+    // oculta mientras se juega.
+    const m=$('marca-agua');if(m)m.classList.toggle('oculta',jugando);
+  }
   function empezar(){
-    reiniciar();jugando=true;pausado=false;terminado=false;mensajeEl.classList.add('oculto');actualizarBotonAjustes();
+    reiniciar();jugando=true;pausado=false;terminado=false;mensajeEl.classList.add('oculto');actualizarBotonAjustes();actualizarMarcaAgua();
     botonPausa.textContent='⏸️ Detener el descenso';iniciarMusica();tono(110,.25,'triangle',.07);setTimeout(()=>tono(165,.3,'triangle',.05),120);
   }
   function leerClasificacion(){
@@ -826,7 +912,7 @@
     $('datos-partida').innerHTML='<span>Vaso <b>'+personajeSeleccionado.nombre+'</b></span><span>Oleada <b>'+oleada+'</b></span><span>Nivel <b>'+jugador.nivel+'</b></span><span>Caídas <b>'+muertes+'</b></span><span>Almas <b>'+almas+'</b></span><span>Puntos <b>'+puntos+'</b></span><span>Récord <b>'+record+'</b></span>';
     $('nombre-jugador').value=localStorage.getItem('ceniza-nombre')||'';
     $('guardar-record').style.display=puntuacionGuardada?'none':'flex';
-    pintarClasificacion();actualizarBotonAjustes();
+    pintarClasificacion();actualizarBotonAjustes();actualizarMarcaAgua();
     $('fin-partida').classList.remove('oculto');
   }
   function terminar(){
