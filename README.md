@@ -18,14 +18,22 @@ Los enemigos tienen ilustraciones propias y amenazantes: esqueleto con ojos bril
 
 Oleadas infinitas y aleatorias con modificadores, un jefe tras cada oleada (Guardián de la Forja, Reina del Osario, Oráculo Sumergido, Coloso de la Escarcha y Rey Hueco) y descanso junto a la hoguera entre oleadas. Cinco zonas malditas con suelos ilustrados propios: Cripta de la Ceniza, Catacumbas del Olvido, Santuario Sumergido, Abismo Helado y Trono del Rey Hueco.
 
-Las habilidades se compran con **almas** al mercader de la ceniza (botón Mercader o tecla T, y también al subir de nivel): 3 ofertas al azar con precio, renovar ofertas por 45 almas y, de vez en cuando, habilidades ÚNICAS carísimas y de una sola compra —Velo de ceniza, Corazón de Ceniza, Filo del Rey Hueco, Eclipse gemelo, Armadura de obsidiana, Sed infinita, Paso fantasma, Frasco inagotable y una exclusiva de cada personaje: Eclipse Total, Crepúsculo absoluto y Juramento del alba—. Para curarte, **frascos de brasa**; para recuperar vacío, **frascos de vacío**.
+Las habilidades se compran con **almas** al mercader de la ceniza (botón Mercader o tecla T, y también al subir de nivel): 3 ofertas al azar con precio, renovar ofertas por 45 almas y, de vez en cuando, habilidades ÚNICAS carísimas y de una sola compra —Velo de ceniza, Corazón de Ceniza, Filo del Rey Hueco, Eclipse gemelo, Armadura de obsidiana, Sed infinita, Paso fantasma, Frasco inagotable y una exclusiva de cada personaje: Eclipse Total, Crepúsculo absoluto y Juramento del alba—. Para curarte, **frascos de brasa**; para recuperar vacío, **frascos de vacío**. Entre las habilidades normales está el **🧲 Imán de almas**: cada compra aumenta un 45 % el radio de recogida y las almas, frascos y reliquias dentro del radio vuelan hacia ti (se ve el anillo del imán y tu nivel en el marcador).
 
 El mapa es grande y está limpio: sin columnas ni decoración, solo unas pocas antorchas sueltas y brasas flotando en la oscuridad. Salen menos enemigos a la vez, pero aguantan casi el doble de vida. Al morir, la pantalla lo deja claro: **HAS CAÍDO**. Tu mejor descenso queda en la clasificación local.
 
+## Ataque extra
+
+Además del arma y el especial, cada personaje aprende un **ataque extra** al llegar al **nivel 5** y uno nuevo **cada 10 niveles** (15, 25, 35 y 45). Al aprenderlo aparece una pantalla de elección: te quedas con el que llevas equipado o cambias al nuevo. Los aprendidos quedan guardados y puedes cambiar entre ellos en **⚙️ Ajustes → Ataque extra**, fuera de combate o en pausa. Se usa con la tecla **E** o el botón **EXTRA** del móvil, con su propio coste de maná y recarga.
+
+- **Kael:** Torbellino de Ceniza (5), Estocada del Eclipse (15), Cadenas de la Forja (25), Lluvia de Espadas (35) y Sol Negro (45).
+- **Vesper:** Explosión de Pira (5), Serpientes de Brasa (15), Muro de Llamas (25), Fénix de Ceniza (35) y Supernova del Crepúsculo (45).
+- **Orin:** Martillo Sísmico (5), Baluarte Solar (15), Lanzas del Alba (25), Círculo de Consagración (35) y Juicio Final del Alba (45).
+
 ## Cómo jugar
 
-- **Ordenador:** clic para moverte y atacar, clic derecho o L para el especial, WASD o flechas para moverte, Espacio/J para el arma, Mayús/K para esquivar, Q para el frasco de brasa, T para el mercader y F para pantalla completa.
-- **Móvil:** palanca izquierda, botones de arma/esquiva/especial y toque en el suelo o en un enemigo.
+- **Ordenador:** clic para moverte y atacar, clic derecho o L para el especial, E para el ataque extra, WASD o flechas para moverte, Espacio/J para el arma, Mayús/K para esquivar, Q para el frasco de brasa, T para el mercader y F para pantalla completa.
+- **Móvil:** palanca izquierda, botones de arma/esquiva/especial/extra y toque en el suelo o en un enemigo.
 
 Movimiento con aceleración suave, palanca analógica, ataque manteniendo pulsado con combos que alternan el lado del arco, anticipación e impacto con peso (hit-stop, vibración sutil y estelas por clase) y esquiva con impulso y estelas. El personaje se ve más pequeño en pantalla para leer mejor la arena.
 
